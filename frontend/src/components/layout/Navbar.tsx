@@ -319,10 +319,13 @@ export default function Navbar({ activeItem }: NavbarProps) {
                     window.dispatchEvent(new Event("reset-add-listing-form"));
                   }
                 }}
-                className="flex items-center gap-2 bg-brand-blue text-white px-5 lg:px-6 py-2.5 rounded-full text-sm lg:text-base font-medium hover:bg-[#0052c7] transition-all shadow-sm active:scale-95"
+                className="relative flex items-center gap-2 bg-brand-blue text-white px-5 lg:px-6 py-2.5 rounded-full text-sm lg:text-base font-medium hover:bg-[#0052c7] transition-all shadow-sm active:scale-95"
               >
                 Add Listing
                 <PlusCircle className="w-4 h-4 lg:w-5 lg:h-5" />
+                <span className="absolute -top-1 -right-1 bg-amber-400 text-slate-950 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs leading-none">
+                  FREE
+                </span>
               </Link>
 
               {/* User Profile Avatar (Desktop Dropdown Trigger) */}
@@ -367,10 +370,13 @@ export default function Navbar({ activeItem }: NavbarProps) {
                     window.dispatchEvent(new Event("reset-add-listing-form"));
                   }
                 }}
-                className="flex items-center gap-2 bg-brand-blue text-white px-5 lg:px-6 py-2.5 rounded-full text-sm lg:text-base font-medium hover:bg-[#0052c7] transition-all shadow-sm active:scale-95"
+                className="relative flex items-center gap-2 bg-brand-blue text-white px-5 lg:px-6 py-2.5 rounded-full text-sm lg:text-base font-medium hover:bg-[#0052c7] transition-all shadow-sm active:scale-95"
               >
                 Add Listing
                 <PlusCircle className="w-4 h-4 lg:w-5 lg:h-5" />
+                <span className="absolute -top-1 -right-1 bg-amber-400 text-slate-950 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs leading-none">
+                  FREE
+                </span>
               </Link>
 
               <Link
@@ -511,11 +517,13 @@ export default function Navbar({ activeItem }: NavbarProps) {
                   window.dispatchEvent(new Event("reset-add-listing-form"));
                 }
               }}
-              // className="flex items-center gap-2 bg-brand-blue text-white px-5 lg:px-6 py-2.5 rounded-full text-sm lg:text-base font-medium hover:bg-[#0052c7] transition-all shadow-sm active:scale-95"
-              className="w-full flex items-center justify-center gap-2 text-center bg-brand-blue text-white py-3 rounded-full font-medium hover:bg-[#0052c7] transition-all shadow-sm active:scale-95"
+              className="relative w-full flex items-center justify-center gap-2 text-center bg-brand-blue text-white py-3 rounded-full font-medium hover:bg-[#0052c7] transition-all shadow-sm active:scale-95"
             >
               Add Listing
               <PlusCircle className="w-4 h-4 lg:w-5 lg:h-5" />
+              <span className="absolute -top-1 right-4 bg-amber-400 text-slate-950 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs leading-none">
+                FREE
+              </span>
             </Link>
 
             <Link

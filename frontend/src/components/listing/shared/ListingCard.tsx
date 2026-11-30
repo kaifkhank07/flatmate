@@ -44,6 +44,20 @@ export default function ListingCard({
   const isFlatmateRequirement = item.sourceType === "flatmate_requirement";
   const isPostTypePartner = item.postType === "partner";
 
+  // Format occupation display (e.g. "working_professional" -> "Working Professional")
+  const formatOccupation = (occ?: string): string => {
+    if (!occ || typeof occ !== "string") return "N/A";
+    const trimmed = occ.trim();
+    if (!trimmed || trimmed.toLowerCase() === "occupation" || trimmed.toLowerCase() === "any") return "N/A";
+    return trimmed
+      .split(/[_\s]+/)
+      .filter(Boolean)
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(" ");
+  };
+
+  const displayOccupation = formatOccupation(item.occupation);
+
   // Select image based on listing source
   const rawImage = isProperty
     ? item.propertyImage || item.userImage
@@ -166,27 +180,32 @@ export default function ListingCard({
             </span>
           </div>
 
-          {/* Looking For / Preferred Tenant */}
+          {/* Looking For / Preferred Tenant / Occupation */}
           <div className="min-w-0 flex items-center gap-1">
             <span className="text-gray-400 text-[10px] xs:text-xs font-regular shrink-0">
-              {isProperty ? "Preferred Tenant:" : "Looking For:"}
+              {!isProperty
+                ? !isPostTypePartner
+                  ? "Occupation:"
+                  : "Looking For:"
+                : "Preferred Tenant:"}
             </span>
             <span className="text-xs font-medium text-gray-900 truncate">
-              {isProperty ? (item.tenantPreference || item.lookingForGender) : item.lookingForGender}
+              {isProperty
+                ? item.tenantPreference || item.lookingForGender
+                : !isPostTypePartner
+                  ? displayOccupation
+                  : item.lookingForGender}
             </span>
           </div>
 
           {/* Property Type / Occupancy */}
           <div className="min-w-0 flex items-center gap-1">
-            {/* <span className="text-gray-400 text-[10px] xs:text-xs font-regular shrink-0">
-              {isFlatmateRequirement ? "Occupancy:" : "Property Type:"}
-            </span> */}
-            <span className="block text-gray-400 text-[10px] xs:text-xs sm:text-base font-regular truncate">
+            <span className="text-gray-400 text-[10px] xs:text-xs font-regular shrink-0">
               {isFlatmateRequirement
                 ? !isPostTypePartner
-                  ? "Preferred Occupancy"
-                  : "Occupancy"
-                : "Property Type"}
+                  ? "Preferred Occupancy:"
+                  : "Occupancy:"
+                : "Property Type:"}
             </span>
             <span className="text-xs font-medium text-gray-900 truncate">
               {isFlatmateRequirement ? (item.occupancyPreference || item.lookingForType) : item.lookingForType}
@@ -206,21 +225,26 @@ export default function ListingCard({
             </span>
           </div>
 
-          {/* Looking For / Preferred Tenant */}
+          {/* Looking For / Preferred Tenant / Occupation */}
           <div className="min-w-0">
             <span className="block text-gray-400 text-[10px] xs:text-xs sm:text-base font-regular truncate">
-              {isProperty ? "Preferred Tenant" : "Looking For"}
+              {!isProperty
+                ? !isPostTypePartner
+                  ? "Occupation"
+                  : "Looking For"
+                : "Preferred Tenant"}
             </span>
             <span className="block text-xs sm:text-base font-medium text-gray-900 mt-0.5 sm:mt-1 truncate">
-              {isProperty ? (item.tenantPreference || item.lookingForGender) : item.lookingForGender}
+              {isProperty
+                ? item.tenantPreference
+                : !isPostTypePartner
+                  ? displayOccupation
+                  : item.lookingForGender}
             </span>
           </div>
 
           {/* Property Type / Occupancy */}
           <div className={`min-w-0 ${isMylisting ? "pr-14 sm:pr-20" : ""}`}>
-            {/* <span className="block text-gray-400 text-[10px] xs:text-xs sm:text-base font-regular truncate">
-              {isFlatmateRequirement ? "Occupancy" : "Property Type"}
-            </span> */}
             <span className="block text-gray-400 text-[10px] xs:text-xs sm:text-base font-regular truncate">
               {isFlatmateRequirement
                 ? !isPostTypePartner

@@ -136,6 +136,14 @@ export const getListingsQuerySchema = z.object({
         .enum(['male', 'female', 'other', 'any', 'all'])
         .optional(),
 
+      userGender: z
+        .enum(['male', 'female', 'other', 'any', 'all'])
+        .optional(),
+
+      gender: z
+        .enum(['male', 'female', 'other', 'any', 'all'])
+        .optional(),
+
       occupationPreference: z
         .enum([
           'student',
@@ -371,6 +379,26 @@ export const getMyListingsQuerySchema = z.object({
         ),
 
       genderPreference: z
+        .enum([
+          'male',
+          'female',
+          'other',
+          'any',
+          'all',
+        ])
+        .optional(),
+
+      userGender: z
+        .enum([
+          'male',
+          'female',
+          'other',
+          'any',
+          'all',
+        ])
+        .optional(),
+
+      gender: z
         .enum([
           'male',
           'female',

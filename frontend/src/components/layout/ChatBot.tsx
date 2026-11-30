@@ -1,12 +1,25 @@
 "use client";
 
 import { useEffect } from "react";
+import { useMobileNavbarStore } from "@/store/useMobileNavbarStore";
 
 const SCRIPT_ID = "messenger-widget-b";
 const HIDE_STYLE_ID = "botpenguin-hidden-style";
 
 export default function ChatBot() {
   const botKey = process.env.NEXT_PUBLIC_BOTPENGUIN_KEY;
+
+  const isMobileNavbarVisible = useMobileNavbarStore((s) => s.isMobileNavbarVisible);
+  const mobileNavbarHeight = useMobileNavbarStore((s) => s.mobileNavbarHeight);
+  const stickyContactOffset = useMobileNavbarStore((s) => s.stickyContactOffset);
+
+  const navBottom = isMobileNavbarVisible ? mobileNavbarHeight : 0;
+  const totalOffset = navBottom + stickyContactOffset;
+
+  const mobileBottom =
+    totalOffset > 0
+      ? `${totalOffset + 16}px`
+      : "calc(16px + env(safe-area-inset-bottom, 0px))";
 
   useEffect(() => {
     if (!botKey) return;
@@ -66,7 +79,8 @@ export default function ChatBot() {
     <style>{`
       @media (max-width: 1023px) {
         #botpenguin-launcher-12 {
-          bottom: 80px !important;
+          bottom: ${mobileBottom} !important;
+          transition: bottom 0.35s cubic-bezier(0, 0, 0.2, 1) !important;
         }
       }
     `}</style>

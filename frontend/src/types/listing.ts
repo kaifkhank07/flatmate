@@ -303,6 +303,8 @@ export interface ListingQueryParams {
   minPrice?: number;
   maxPrice?: number;
   genderPreference?: GenderPreference;
+  userGender?: GenderPreference;
+  gender?: GenderPreference;
   tenantPreference?: TenantPreference | 'all';
   occupancyPreference?: OccupancyPreference | 'all';
   occupationPreference?: OccupationPreference;
@@ -415,6 +417,18 @@ export interface FlatmateListingItem {
   postedBy?: string;
   brokerage?: string;
   furnishing?: string;
+  occupation?: string;
+}
+
+export function formatOccupation(occ?: string): string | undefined {
+  if (!occ || typeof occ !== "string") return undefined;
+  const trimmed = occ.trim();
+  if (!trimmed || trimmed.toLowerCase() === "occupation" || trimmed.toLowerCase() === "any") return undefined;
+  return trimmed
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
 }
 
 export function mapUnifiedListingToCard(item: UnifiedListingItem): FlatmateListingItem {
@@ -459,6 +473,12 @@ export function mapUnifiedListingToCard(item: UnifiedListingItem): FlatmateListi
     }
 
     const userObj = property.userId || property.ownerId;
+    const rawPropertyOccupation =
+      userObj?.occupation ||
+      (userObj as any)?.profile?.occupation ||
+      (property as any).occupation ||
+      (property as any).user?.occupation;
+    const propertyOccupation = formatOccupation(rawPropertyOccupation);
     const ownerName = property.title || userObj?.name || "Property Listing";
 
     const gender: "Male" | "Female" = userObj?.gender === "female" || property.genderPreference === "female"
@@ -569,10 +589,19 @@ export function mapUnifiedListingToCard(item: UnifiedListingItem): FlatmateListi
       postedBy,
       brokerage: brokerageStr,
       furnishing: furnishingStr,
+      occupation: propertyOccupation,
     };
   } else {
     const flatmate = item as FlatmateRequirementItem;
     const isPropertyPost = flatmate.postType === "property";
+
+    const userObj = flatmate.userId || (flatmate as any).ownerId || (flatmate as any).user;
+    const rawFlatmateOccupation =
+      userObj?.occupation ||
+      (userObj as any)?.profile?.occupation ||
+      (flatmate as any).occupation ||
+      (flatmate as any).user?.occupation;
+    const flatmateOccupation = formatOccupation(rawFlatmateOccupation);
 
     const rentVal = typeof flatmate.rent === "number" ? flatmate.rent : (flatmate as any).budget;
     const rentFormatted = rentVal ? `₹ ${rentVal.toLocaleString("en-IN")}` : "N/A";
@@ -692,6 +721,7 @@ export function mapUnifiedListingToCard(item: UnifiedListingItem): FlatmateListi
       postedBy,
       brokerage: flatmateBrokerageStr,
       furnishing: furnishingStr,
+      occupation: flatmateOccupation,
     };
   }
 }

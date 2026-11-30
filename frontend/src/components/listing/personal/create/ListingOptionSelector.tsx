@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { Info, ChevronRight } from "lucide-react";
 import SectionHeading from "@/components/utils/SectionHeading";
@@ -8,27 +9,28 @@ import { useAssets } from "@/data/assets";
 import Image from "next/image";
 import { ViewReveal } from "@/components/animation";
 
+export type ListingCreationType = "property" | "requirment-room" | "requirment-flatmate";
+
 interface ListingOptionSelectorProps {
-  onSelectOption: (
-    option: "property" | "flatmate-room" | "flatmate-roommate"
+  onSelectOption?: (
+    option: ListingCreationType
   ) => void;
 }
 
 interface ListingOptionItem {
   title: string;
   buttonText: string;
-  type: "property" | "flatmate-room" | "flatmate-roommate";
+  type: ListingCreationType;
+  href: string;
   image: string;
 }
 
 function ListingOptionCard({
   item,
-  onSelectOption,
+  onSelect,
 }: {
   item: ListingOptionItem;
-  onSelectOption: (
-    option: "property" | "flatmate-room" | "flatmate-roommate"
-  ) => void;
+  onSelect: (item: ListingOptionItem) => void;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -185,14 +187,14 @@ function ListingOptionCard({
       ref={cardRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      onClick={() => onSelectOption(item.type)}
+      onClick={() => onSelect(item)}
       className="group relative bg-white rounded-3xl sm:rounded-[36px] p-7 sm:p-9 flex flex-col justify-between min-h-[260px] sm:min-h-[260px] lg:min-h-[340px] cursor-pointer overflow-hidden transition-shadow shadow-sm hover:shadow-md"
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onSelectOption(item.type);
+          onSelect(item);
         }
       }}
     >
@@ -233,28 +235,39 @@ function ListingOptionCard({
 export default function ListingOptionSelector({
   onSelectOption,
 }: ListingOptionSelectorProps) {
+  const router = useRouter();
   const assets = useAssets();
 
   const selectOptions: ListingOptionItem[] = [
     {
       title: "Room / Shared Flat",
       buttonText: "For Yourself",
-      type: "flatmate-room",
+      type: "requirment-room",
+      href: "/my-listings/create/requirment-room",
       image: assets.listingicon1,
     },
     {
       title: "Find a Flatmate",
       buttonText: "For Your Flat",
-      type: "flatmate-roommate",
+      type: "requirment-flatmate",
+      href: "/my-listings/create/requirment-flatmate",
       image: assets.listingicon2,
     },
     {
       title: "List an Entire Property",
       buttonText: "Add Your Property",
       type: "property",
+      href: "/my-listings/create/property",
       image: assets.listingicon3,
     },
   ];
+
+  const handleSelect = (item: ListingOptionItem) => {
+    if (onSelectOption) {
+      onSelectOption(item.type);
+    }
+    router.push(item.href);
+  };
 
   return (
     <section className="w-full py-16 md:py-20 px-4 sm:px-6 lg:px-16 overflow-hidden">
@@ -275,7 +288,7 @@ export default function ListingOptionSelector({
               <ListingOptionCard
                 key={index}
                 item={item}
-                onSelectOption={onSelectOption}
+                onSelect={handleSelect}
               />
             ))}
           </div>

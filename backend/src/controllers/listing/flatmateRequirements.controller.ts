@@ -423,8 +423,8 @@ export const getPublicFlatmateRequirements = async (req: Request, res: Response)
       filter.occupationPreference = { $in: [req.query.occupationPreference, 'any'] };
     }
 
-    if (req.query.genderPreference && req.query.genderPreference !== 'any') {
-      filter.genderPreference = { $in: [req.query.genderPreference, 'any'] };
+    if (req.query.genderPreference && req.query.genderPreference !== 'any' && req.query.genderPreference !== 'all') {
+      filter.genderPreference = req.query.genderPreference;
     }
 
     if (req.query.occupancyPreference && req.query.occupancyPreference !== 'all' && req.query.occupancyPreference !== 'any') {
@@ -625,8 +625,8 @@ export const updateFlatmateRequirement = async (req: Request, res: Response): Pr
       if (updateData.propertyDetails !== undefined) {
         const existingDetails = existingRequirement.propertyDetails
           ? (typeof (existingRequirement.propertyDetails as any).toObject === 'function'
-              ? (existingRequirement.propertyDetails as any).toObject()
-              : existingRequirement.propertyDetails)
+            ? (existingRequirement.propertyDetails as any).toObject()
+            : existingRequirement.propertyDetails)
           : {};
         updateData.propertyDetails = {
           ...existingDetails,
@@ -1360,9 +1360,8 @@ export const bulkUpdateFlatmateRequirementStatus = async (req: Request, res: Res
           eventType: 'LISTING_UNPUBLISHED',
           category: 'LISTING_UPDATES',
           title: status === 'blocked' ? 'Listing Blocked' : 'Listing Closed',
-          message: `Your flatmate requirement listing "${requirement.title}" has been ${
-            status === 'blocked' ? 'blocked by moderation' : 'closed'
-          }.`,
+          message: `Your flatmate requirement listing "${requirement.title}" has been ${status === 'blocked' ? 'blocked by moderation' : 'closed'
+            }.`,
           actionUrl: `/my-listings/${requirement.slug || requirement._id}`,
           data: { listingId: requirement._id.toString(), listingType: 'flatmate_requirement', status },
           priority: 'NORMAL',

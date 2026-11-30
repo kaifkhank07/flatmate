@@ -1,22 +1,34 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import { useListingStore } from "@/store/useListingStore";
-import ListingOptionSelector from "./create/ListingOptionSelector";
 import ListingLimitReached from "./create/ListingLimitReached";
 import PropertyCreationForm from "./create/PropertyCreationForm";
 import FlatmateCreationForm1 from "./create/FlatmateCreationForm1";
 import FlatmateCreationForm2 from "./create/FlatmateCreationForm2";
 
-export type ListingMode = "select" | "property" | "flatmate-room" | "flatmate-roommate";
-
 const MAX_LISTING_LIMIT = 3;
 
-export default function AddListingManager() {
-  const [mode, setMode] = useState<ListingMode>("select");
-  const [resetKey, setResetKey] = useState(0);
-  const [isCheckingLimit, setIsCheckingLimit] = useState(true);
+export type SupportedCreationType = "property" | "requirment-room" | "requirment-flatmate";
+
+const VALID_CREATION_TYPES: readonly SupportedCreationType[] = [
+  "property",
+  "requirment-room",
+  "requirment-flatmate",
+] as const;
+
+interface AddListingManagerProps {
+  type?: string;
+}
+
+export default function AddListingManager({ type: propType }: AddListingManagerProps) {
+  const params = useParams();
+  const router = useRouter();
+
+  const activeType = (propType || (params?.type as string) || "").toLowerCase();
+  const isValidType = VALID_CREATION_TYPES.includes(activeType as SupportedCreationType);
 
   const {
     myListings,
@@ -25,6 +37,15 @@ export default function AddListingManager() {
     myListingsError,
     fetchMyListings,
   } = useListingStore();
+
+  const [isCheckingLimit, setIsCheckingLimit] = useState(() => myListingsPagination === null);
+
+  // Redirect to selection page if invalid or unsupported type
+  useEffect(() => {
+    if (!isValidType) {
+      router.replace("/my-listings/create");
+    }
+  }, [isValidType, router]);
 
   const loadListingStatus = useCallback(async () => {
     try {
@@ -36,20 +57,22 @@ export default function AddListingManager() {
     }
   }, [fetchMyListings]);
 
-  const modeRef = useRef(mode);
-  useEffect(() => {
-    modeRef.current = mode;
-  }, [mode]);
-
+  // Initial limit check (only if not already loaded in store)
   useEffect(() => {
     let isMounted = true;
 
     const runInitialCheck = async () => {
-      try {
-        await fetchMyListings({ page: 1, limit: 10 });
-      } catch {
-        // Error captured in store
-      } finally {
+      if (useListingStore.getState().myListingsPagination === null) {
+        try {
+          await fetchMyListings({ page: 1, limit: 10 });
+        } catch {
+          // Error captured in store
+        } finally {
+          if (isMounted) {
+            setIsCheckingLimit(false);
+          }
+        }
+      } else {
         if (isMounted) {
           setIsCheckingLimit(false);
         }
@@ -58,43 +81,23 @@ export default function AddListingManager() {
 
     runInitialCheck();
 
-    // Re-check count on window focus ONLY if user is on the option selector screen.
-    // Never re-fetch while the user is actively filling out a creation form (e.g. when OS file picker opens/closes).
-    const handleFocus = () => {
-      if (modeRef.current === "select") {
-        fetchMyListings({ page: 1, limit: 10 });
-      }
-    };
-
-    window.addEventListener("focus", handleFocus);
-
     return () => {
       isMounted = false;
-      window.removeEventListener("focus", handleFocus);
     };
   }, [fetchMyListings]);
 
+  // Listen for reset custom event (e.g., from Navbar "Add Listing" button)
   useEffect(() => {
     const handleReset = () => {
-      setMode("select");
-      setResetKey((prev) => prev + 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      router.push("/my-listings/create");
     };
 
     window.addEventListener("reset-add-listing-form", handleReset);
     return () => window.removeEventListener("reset-add-listing-form", handleReset);
-  }, []);
-
-  const handleSelectOption = (
-    selectedOption: "property" | "flatmate-room" | "flatmate-roommate"
-  ) => {
-    setMode(selectedOption);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  }, [router]);
 
   const handleBackToOptions = () => {
-    setMode("select");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    router.push("/my-listings/create");
   };
 
   const totalListings = myListingsPagination?.total ?? myListings.length;
@@ -119,8 +122,8 @@ export default function AddListingManager() {
     );
   }
 
-  // 2. Error State: If the count check failed on the selection screen, show error with retry option
-  if (mode === "select" && myListingsError && !loadingMyListings && totalListings === 0) {
+  // 2. Error State: If the count check failed, show error with retry option
+  if (myListingsError && !loadingMyListings && totalListings === 0) {
     return (
       <section className="w-full py-20 px-4 sm:px-6 lg:px-16 overflow-hidden">
         <div className="w-full max-w-lg mx-auto bg-white rounded-3xl p-8 border border-rose-100 shadow-sm text-center space-y-6">
@@ -155,9 +158,9 @@ export default function AddListingManager() {
   }
 
   // 3. Limit Reached State: Display dedicated limit UI if user has reached max allowed listings
-  if (mode === "select" && hasReachedLimit) {
+  if (hasReachedLimit) {
     return (
-      <div className="w-full" key={resetKey}>
+      <div className="w-full">
         <ListingLimitReached
           totalCount={totalListings}
           maxLimit={MAX_LISTING_LIMIT}
@@ -166,25 +169,23 @@ export default function AddListingManager() {
     );
   }
 
-  // 4. Normal Creation State (fewer than 3 listings): Display existing options and forms
-  return (
-    <div className="w-full" key={resetKey}>
-      {/* 1st Component: Two Options Selection Screen (Default) */}
-      {mode === "select" && (
-        <ListingOptionSelector onSelectOption={handleSelectOption} />
-      )}
+  // 4. If invalid type, render nothing while redirecting
+  if (!isValidType) {
+    return null;
+  }
 
-      {/* 2nd Component: Property Creation Form */}
-      {mode === "property" && (
+  // 5. Render Creation Form based on [type] parameter
+  return (
+    <div className="w-full">
+      {activeType === "property" && (
         <PropertyCreationForm onBack={handleBackToOptions} />
       )}
 
-      {/* 3rd Component: Flatmate Requirement Creation Form */}
-      {mode === "flatmate-room" && (
+      {activeType === "requirment-room" && (
         <FlatmateCreationForm1 onBack={handleBackToOptions} />
       )}
 
-      {mode === "flatmate-roommate" && (
+      {activeType === "requirment-flatmate" && (
         <FlatmateCreationForm2 onBack={handleBackToOptions} />
       )}
     </div>

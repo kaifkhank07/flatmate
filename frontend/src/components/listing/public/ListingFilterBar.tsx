@@ -230,8 +230,8 @@ export default function ListingFilterBar({
     "5_plus_bhk": "5+ BHK",
   };
 
-  const genderOptions: GenderFilter[] = ["Any", "Male", "Female"];
-  const tenantOptions: string[] = ["Any", "Bachelor's", "Family", "Anyone"];
+  const genderOptions: GenderFilter[] = ["All", "Male", "Female", "Any"];
+  const tenantOptions: string[] = ["All", "Bachelor's", "Family", "Anyone"];
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -1231,180 +1231,190 @@ export default function ListingFilterBar({
             </div>
           )}
 
-          {/* 4. Gender / Tenant Preference Dropdown Pill */}
-          <div className="relative shrink-0" ref={genderRef}>
-            {selectedCategory === "Property" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setGenderOpen(!genderOpen);
-                  setCategoryOpen(false);
-                  setSortOpen(false);
-                  setBudgetOpen(false);
-                  setFurnishingOpen(false);
-                  setPropertyTypeOpen(false);
-                  setBhkOpen(false);
-                }}
-                className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedTenantPreference && selectedTenantPreference !== "Any"
-                  ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
-                  : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
-                  }`}
-              >
-                <Users
-                  className={`w-3.5 h-3.5 shrink-0 ${selectedTenantPreference && selectedTenantPreference !== "Any"
-                    ? "text-[#0066FF]"
-                    : "text-gray-500"
+          {/* 4. Gender / Tenant Preference Dropdown Pill (Visible only when a specific category is selected) */}
+          {selectedCategory !== "All" && (
+            <div className="relative shrink-0" ref={genderRef}>
+              {selectedCategory === "Property" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGenderOpen(!genderOpen);
+                    setCategoryOpen(false);
+                    setSortOpen(false);
+                    setBudgetOpen(false);
+                    setFurnishingOpen(false);
+                    setPropertyTypeOpen(false);
+                    setBhkOpen(false);
+                  }}
+                  className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedTenantPreference && selectedTenantPreference !== "All"
+                    ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
+                    : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
                     }`}
-                />
-                <span>Preferred Tenant: {selectedTenantPreference || "Any"}</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform ${genderOpen ? "rotate-180" : ""
-                    }`}
-                />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setGenderOpen(!genderOpen);
-                  setCategoryOpen(false);
-                  setSortOpen(false);
-                  setBudgetOpen(false);
-                  setFurnishingOpen(false);
-                  setPropertyTypeOpen(false);
-                  setBhkOpen(false);
-                }}
-                className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedGender !== "Any"
-                  ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
-                  : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
-                  }`}
-              >
-                <Users
-                  className={`w-3.5 h-3.5 shrink-0 ${selectedGender !== "Any" ? "text-[#0066FF]" : "text-gray-500"
-                    }`}
-                />
-                <span>Gender: {selectedGender}</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform ${genderOpen ? "rotate-180" : ""
-                    }`}
-                />
-              </button>
-            )}
-
-            {/* Desktop (lg and up) Dropdown */}
-            {genderOpen && (
-              <div className="hidden lg:block absolute left-0 mt-2 w-44 bg-white rounded-2xl shadow-xl border border-gray-100 py-1.5 z-50">
-                <div className="px-3 py-1.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
-                  {selectedCategory === "Property" ? "Preferred Tenant" : "Gender Preference"}
-                </div>
-                {selectedCategory === "Property"
-                  ? tenantOptions.map((opt) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => {
-                        onSelectTenantPreference?.(opt);
-                        setGenderOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-2 text-xs sm:text-sm transition-colors cursor-pointer ${(selectedTenantPreference || "Any") === opt
-                        ? "bg-blue-50 text-[#0066FF] font-semibold"
-                        : "text-gray-700 hover:bg-gray-50"
-                        }`}
-                    >
-                      {opt === "Any" ? "Any Tenant" : opt}
-                    </button>
-                  ))
-                  : genderOptions.map((opt) => (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => {
-                        onSelectGender(opt);
-                        setGenderOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-2 text-xs sm:text-sm transition-colors cursor-pointer ${selectedGender === opt
-                        ? "bg-blue-50 text-[#0066FF] font-semibold"
-                        : "text-gray-700 hover:bg-gray-50"
-                        }`}
-                    >
-                      {opt === "Any" ? "Any Gender" : opt}
-                    </button>
-                  ))}
-              </div>
-            )}
-
-            {/* Mobile & Tablet Modal Dialog */}
-            {genderOpen && (
-              <div
-                className="fixed inset-0 z-[70] flex items-end justify-center lg:hidden bg-black/50 backdrop-blur-xs p-0"
-                onClick={() => setGenderOpen(false)}
-              >
-                <div
-                  className="w-full sm:max-w-md bg-white rounded-t-3xl rounded-b-none p-5 pb-28 max-h-[85vh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom duration-200"
-                  onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-2">
-                    <div className="flex items-center gap-2">
-                      <Users className="w-4 h-4 text-[#0066FF]" />
-                      <h3 className="text-base font-semibold text-gray-900">
-                        {selectedCategory === "Property" ? "Preferred Tenant" : "Gender Preference"}
-                      </h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setGenderOpen(false)}
-                      className="p-1.5 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 cursor-pointer"
-                      aria-label="Close"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
+                  <Users
+                    className={`w-3.5 h-3.5 shrink-0 ${selectedTenantPreference && selectedTenantPreference !== "All"
+                      ? "text-[#0066FF]"
+                      : "text-gray-500"
+                      }`}
+                  />
+                  <span>Preferred Tenant: {selectedTenantPreference || "All"}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${genderOpen ? "rotate-180" : ""
+                      }`}
+                  />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGenderOpen(!genderOpen);
+                    setCategoryOpen(false);
+                    setSortOpen(false);
+                    setBudgetOpen(false);
+                    setFurnishingOpen(false);
+                    setPropertyTypeOpen(false);
+                    setBhkOpen(false);
+                  }}
+                  className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedGender !== "All"
+                    ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
+                    : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
+                    }`}
+                >
+                  <Users
+                    className={`w-3.5 h-3.5 shrink-0 ${selectedGender !== "All" ? "text-[#0066FF]" : "text-gray-500"
+                      }`}
+                  />
+                  <span>Gender: {selectedGender || "All"}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${genderOpen ? "rotate-180" : ""
+                      }`}
+                  />
+                </button>
+              )}
 
-                  <div className="divide-y divide-gray-50 py-1">
+              {/* Desktop (lg and up) Dropdown */}
+              {genderOpen && (
+                <div className="hidden lg:block absolute left-0 mt-2 w-44 bg-white rounded-2xl shadow-xl border border-gray-100 py-1.5 z-50">
+                  <div className="px-3 py-1.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
                     {selectedCategory === "Property"
-                      ? tenantOptions.map((opt) => (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => {
-                            onSelectTenantPreference?.(opt);
-                            setGenderOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between py-3.5 px-3 text-sm font-medium rounded-xl transition-colors cursor-pointer ${(selectedTenantPreference || "Any") === opt
-                            ? "bg-blue-50 text-[#0066FF] font-semibold"
-                            : "text-gray-700 hover:bg-gray-50"
-                            }`}
-                        >
-                          <span>{opt === "Any" ? "Any Tenant" : opt}</span>
-                          {(selectedTenantPreference || "Any") === opt && (
-                            <Check className="w-4 h-4 text-[#0066FF]" />
-                          )}
-                        </button>
-                      ))
-                      : genderOptions.map((opt) => (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => {
-                            onSelectGender(opt);
-                            setGenderOpen(false);
-                          }}
-                          className={`w-full flex items-center justify-between py-3.5 px-3 text-sm font-medium rounded-xl transition-colors cursor-pointer ${selectedGender === opt
-                            ? "bg-blue-50 text-[#0066FF] font-semibold"
-                            : "text-gray-700 hover:bg-gray-50"
-                            }`}
-                        >
-                          <span>{opt === "Any" ? "Any Gender" : opt}</span>
-                          {selectedGender === opt && (
-                            <Check className="w-4 h-4 text-[#0066FF]" />
-                          )}
-                        </button>
-                      ))}
+                      ? "Preferred Tenant"
+                      : selectedCategory === "Flatmate"
+                        ? "Flatmate Gender"
+                        : "Gender Preference"}
+                  </div>
+                  {selectedCategory === "Property"
+                    ? tenantOptions.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => {
+                          onSelectTenantPreference?.(opt);
+                          setGenderOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2 text-xs sm:text-sm transition-colors cursor-pointer ${(selectedTenantPreference || "All") === opt
+                          ? "bg-blue-50 text-[#0066FF] font-semibold"
+                          : "text-gray-700 hover:bg-gray-50"
+                          }`}
+                      >
+                        {opt === "All" ? "All Tenants" : opt}
+                      </button>
+                    ))
+                    : genderOptions.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => {
+                          onSelectGender(opt);
+                          setGenderOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2 text-xs sm:text-sm transition-colors cursor-pointer ${(selectedGender || "All") === opt
+                          ? "bg-blue-50 text-[#0066FF] font-semibold"
+                          : "text-gray-700 hover:bg-gray-50"
+                          }`}
+                      >
+                        {opt === "All" ? "All Genders" : opt === "Any" ? "Any Gender" : opt}
+                      </button>
+                    ))}
+                </div>
+              )}
+
+              {/* Mobile & Tablet Modal Dialog */}
+              {genderOpen && (
+                <div
+                  className="fixed inset-0 z-[70] flex items-end justify-center lg:hidden bg-black/50 backdrop-blur-xs p-0"
+                  onClick={() => setGenderOpen(false)}
+                >
+                  <div
+                    className="w-full sm:max-w-md bg-white rounded-t-3xl rounded-b-none p-5 pb-28 max-h-[85vh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom duration-200"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-2">
+                      <div className="flex items-center gap-2">
+                        <Users className="w-4 h-4 text-[#0066FF]" />
+                        <h3 className="text-base font-semibold text-gray-900">
+                          {selectedCategory === "Property"
+                            ? "Preferred Tenant"
+                            : selectedCategory === "Flatmate"
+                              ? "Flatmate Gender"
+                              : "Gender Preference"}
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setGenderOpen(false)}
+                        className="p-1.5 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 cursor-pointer"
+                        aria-label="Close"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+
+                    <div className="divide-y divide-gray-50 py-1">
+                      {selectedCategory === "Property"
+                        ? tenantOptions.map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => {
+                              onSelectTenantPreference?.(opt);
+                              setGenderOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between py-3.5 px-3 text-sm font-medium rounded-xl transition-colors cursor-pointer ${(selectedTenantPreference || "All") === opt
+                              ? "bg-blue-50 text-[#0066FF] font-semibold"
+                              : "text-gray-700 hover:bg-gray-50"
+                              }`}
+                          >
+                            <span>{opt === "All" ? "All Tenants" : opt}</span>
+                            {(selectedTenantPreference || "All") === opt && (
+                              <Check className="w-4 h-4 text-[#0066FF]" />
+                            )}
+                          </button>
+                        ))
+                        : genderOptions.map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => {
+                              onSelectGender(opt);
+                              setGenderOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between py-3.5 px-3 text-sm font-medium rounded-xl transition-colors cursor-pointer ${(selectedGender || "All") === opt
+                              ? "bg-blue-50 text-[#0066FF] font-semibold"
+                              : "text-gray-700 hover:bg-gray-50"
+                              }`}
+                          >
+                            <span>{opt === "All" ? "All Genders" : opt === "Any" ? "Any Gender" : opt}</span>
+                            {(selectedGender || "All") === opt && (
+                              <Check className="w-4 h-4 text-[#0066FF]" />
+                            )}
+                          </button>
+                        ))}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* Mobile Sorting Filter Pill */}
           <div className="relative shrink-0 md:hidden" ref={sortMobileRef}>

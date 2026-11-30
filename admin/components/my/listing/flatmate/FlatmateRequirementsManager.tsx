@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useCallback, useMemo } from "react";
+import { usePathname } from "next/navigation";
 import { usePageMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
 import {
   fetchFlatmateRequirements,
-  fetchFlatmateRequirementById,
   FlatmateRequirementItem,
   PaginationMeta,
 } from "@/lib/api";
@@ -18,9 +19,6 @@ import SegmentedFilter from "../../ui/SegmentedFilter";
 import ResetFilterButton from "../../ui/ResetFilterButton";
 import Pagination from "../../ui/Pagination";
 
-import FlatmateRequirementCreateDialog from "./FlatmateRequirementCreateDialog";
-import FlatmateRequirementEditDialog from "./FlatmateRequirementEditDialog";
-import FlatmateRequirementDetailsDialog from "./FlatmateRequirementDetailsDialog";
 import FlatmateRequirementStatusChangeDialog from "./FlatmateRequirementStatusChangeDialog";
 import FlatmateRequirementBulkStatusDialog from "./FlatmateRequirementBulkStatusDialog";
 import DeleteFlatmateRequirementDialog from "./DeleteFlatmateRequirementDialog";
@@ -68,7 +66,12 @@ export default function FlatmateRequirementsManager({
   sub?: string;
 }) {
   usePageMotion();
+  const pathname = usePathname();
   const toast = useToast();
+
+  const basePath = pathname.startsWith("/super-admin")
+    ? "/super-admin/flatmate-requirements"
+    : "/admin/flatmate-requirements";
 
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<FlatmateRequirementItem[]>([]);
@@ -86,17 +89,6 @@ export default function FlatmateRequirementsManager({
   const [selectedPartnerTypeFilter, setSelectedPartnerTypeFilter] = useState<string>("all");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-
-  // Dialog Controls
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedEditRequirementId, setSelectedEditRequirementId] = useState<string | null>(null);
-
-  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
-  const [selectedDetailsRequirementId, setSelectedDetailsRequirementId] = useState<string | null>(null);
-  const [drawerData, setDrawerData] = useState<FlatmateRequirementItem | null>(null);
-  const [drawerLoading, setDrawerLoading] = useState(false);
 
   // Status Change Modal State
   const [statusModalTarget, setStatusModalTarget] = useState<FlatmateRequirementItem | null>(null);
@@ -188,26 +180,6 @@ export default function FlatmateRequirementsManager({
     setQ("");
     setPage(1);
     setSelectedIds(new Set());
-  };
-
-  // Open Details Drawer
-  const handleOpenDetails = async (id: string) => {
-    setSelectedDetailsRequirementId(id);
-    setIsDetailsDialogOpen(true);
-    setDrawerLoading(true);
-    const res = await fetchFlatmateRequirementById(id);
-    if (res.success && res.data) {
-      setDrawerData(res.data);
-    } else {
-      toast(res.message || "Failed to fetch requirement details");
-    }
-    setDrawerLoading(false);
-  };
-
-  // Open Edit Modal
-  const handleOpenEditModal = (item: FlatmateRequirementItem) => {
-    setSelectedEditRequirementId(item._id);
-    setIsEditDialogOpen(true);
   };
 
   // Open Status Modal
@@ -302,9 +274,9 @@ export default function FlatmateRequirementsManager({
             <button className="btn btn-ghost sm" onClick={loadFlatmateRequirements}>
               <Icon name="refresh" size={13} /> Refresh
             </button>
-            <button className="btn btn-brand sm" onClick={() => setIsCreateDialogOpen(true)}>
+            <Link href={`${basePath}/create`} className="btn btn-brand sm">
               + Add Requirement
-            </button>
+            </Link>
           </div>
         }
       />
@@ -479,64 +451,71 @@ export default function FlatmateRequirementsManager({
                             aria-label={`Select ${item.title}`}
                           />
                         </td>
-                        <td
-                          className="td-person"
-                          style={{ cursor: "pointer" }}
-                          onClick={() => handleOpenDetails(item._id)}
-                        >
-                          <div
+                        <td className="td-person">
+                          <Link
+                            href={`${basePath}/${item._id}`}
                             style={{
-                              width: 44,
-                              height: 44,
-                              borderRadius: 8,
-                              background: "var(--bg-card-hover, rgba(255,255,255,0.06))",
-                              border: "1px solid var(--border)",
                               display: "flex",
                               alignItems: "center",
-                              justifyContent: "center",
-                              overflow: "hidden",
-                              flexShrink: 0,
+                              gap: 10,
+                              textDecoration: "none",
+                              color: "inherit",
                             }}
                           >
-                            {cover ? (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img
-                                src={cover}
-                                alt={item.title}
-                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                                onError={(e) => {
-                                  (e.target as HTMLElement).style.display = "none";
+                            <div
+                              style={{
+                                width: 44,
+                                height: 44,
+                                borderRadius: 8,
+                                background: "var(--bg-card-hover, rgba(255,255,255,0.06))",
+                                border: "1px solid var(--border)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                overflow: "hidden",
+                                flexShrink: 0,
+                              }}
+                            >
+                              {cover ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={cover}
+                                  alt={item.title}
+                                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                  onError={(e) => {
+                                    (e.target as HTMLElement).style.display = "none";
+                                  }}
+                                />
+                              ) : (
+                                <Icon name="fileText" size={18} />
+                              )}
+                            </div>
+                            <div style={{ maxWidth: 200 }}>
+                              <strong
+                                style={{
+                                  display: "block",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
                                 }}
-                              />
-                            ) : (
-                              <Icon name="fileText" size={18} />
-                            )}
-                          </div>
-                          <div style={{ maxWidth: 200 }}>
-                            <strong
-                              style={{
-                                display: "block",
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                              }}
-                            >
-                              {item.title}
-                            </strong>
-                            <span
-                              style={{
-                                fontSize: 11,
-                                color: "var(--ink-3)",
-                                display: "block",
-                                overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
-                              }}
-                              title={item.slug || item._id}
-                            >
-                              {item.slug || item._id}
-                            </span>
-                          </div>
+                              >
+                                {item.title}
+                              </strong>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  color: "var(--ink-3)",
+                                  display: "block",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                }}
+                                title={item.slug || item._id}
+                              >
+                                {item.slug || item._id}
+                              </span>
+                            </div>
+                          </Link>
                         </td>
 
                         <td style={{ fontSize: 13, color: "var(--ink-2)" }}>
@@ -591,18 +570,18 @@ export default function FlatmateRequirementsManager({
 
                         <td style={{ whiteSpace: "nowrap" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
-                            <button
+                            <Link
+                              href={`${basePath}/${item._id}`}
                               className="btn btn-ghost sm"
-                              onClick={() => handleOpenDetails(item._id)}
                             >
                               View
-                            </button>
-                            <button
+                            </Link>
+                            <Link
+                              href={`${basePath}/${item._id}/edit`}
                               className="btn btn-ghost sm"
-                              onClick={() => handleOpenEditModal(item)}
                             >
                               Edit
-                            </button>
+                            </Link>
                             {item.status === "pending" && (
                               <>
                                 <button
@@ -664,63 +643,13 @@ export default function FlatmateRequirementsManager({
         </Card>
       </div>
 
-      {/* Create Dialog */}
-      <FlatmateRequirementCreateDialog
-        isOpen={isCreateDialogOpen}
-        onClose={() => setIsCreateDialogOpen(false)}
-        onSuccess={() => {
-          setIsCreateDialogOpen(false);
-          loadFlatmateRequirements();
-        }}
-      />
-
-      {/* Edit Dialog */}
-      <FlatmateRequirementEditDialog
-        isOpen={isEditDialogOpen}
-        requirementId={selectedEditRequirementId}
-        onClose={() => {
-          setIsEditDialogOpen(false);
-          setSelectedEditRequirementId(null);
-        }}
-        onSuccess={() => {
-          setIsEditDialogOpen(false);
-          setSelectedEditRequirementId(null);
-          loadFlatmateRequirements();
-          if (selectedDetailsRequirementId) {
-            handleOpenDetails(selectedDetailsRequirementId);
-          }
-        }}
-      />
-
-      {/* Details Drawer */}
-      <FlatmateRequirementDetailsDialog
-        isOpen={isDetailsDialogOpen}
-        requirement={drawerData}
-        loading={drawerLoading}
-        onClose={() => {
-          setIsDetailsDialogOpen(false);
-          setSelectedDetailsRequirementId(null);
-          setDrawerData(null);
-        }}
-        onEdit={(item) => {
-          setIsDetailsDialogOpen(false);
-          setSelectedDetailsRequirementId(null);
-          setDrawerData(null);
-          handleOpenEditModal(item);
-        }}
-        onStatusChange={(item, newStatus) => handleOpenStatusModal(item, newStatus)}
-      />
-
       {/* Status Change Dialog */}
       <FlatmateRequirementStatusChangeDialog
         requirement={statusModalTarget}
         newStatus={targetNewStatus}
         onClose={() => setStatusModalTarget(null)}
-        onSuccess={(updatedRequirementId) => {
+        onSuccess={() => {
           loadFlatmateRequirements();
-          if (updatedRequirementId && selectedDetailsRequirementId === updatedRequirementId) {
-            handleOpenDetails(updatedRequirementId);
-          }
         }}
       />
 
@@ -740,12 +669,7 @@ export default function FlatmateRequirementsManager({
       <DeleteFlatmateRequirementDialog
         requirement={deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        onSuccess={(deletedRequirementId) => {
-          if (selectedDetailsRequirementId === deletedRequirementId) {
-            setIsDetailsDialogOpen(false);
-            setSelectedDetailsRequirementId(null);
-            setDrawerData(null);
-          }
+        onSuccess={() => {
           loadFlatmateRequirements();
         }}
       />

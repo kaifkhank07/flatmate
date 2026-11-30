@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   MapPin,
@@ -38,7 +38,7 @@ import { ReportModal, WishlistLoginModal } from "@/components/listing/shared/mod
 import ListingMediaGallery from "@/components/listing/shared/ListingMediaGallery";
 import RichTextRenderer from "@/components/listing/shared/RichTextRenderer";
 import OwnerDetails from "./OwnerDetails";
-import ContactAction from "./ContactAction";
+import StickyMobileContactAction from "./StickyMobileContactAction";
 
 const getPreferenceVisual = (name: string) => {
   const lower = name.toLowerCase();
@@ -89,6 +89,8 @@ export default function FlatmateRequirementPartnerDetails({
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
   const [wishlistMessage, setWishlistMessage] = useState<string | null>(null);
+
+  const detailsSentinelRef = useRef<HTMLDivElement>(null);
 
   const targetId = listing._id;
   const targetType = "flatmaterequirement";
@@ -457,6 +459,9 @@ export default function FlatmateRequirementPartnerDetails({
 
             <hr className="border-gray-200 border-t my-4" />
 
+            {/* Sentinel for sticky mobile contact action */}
+            <div ref={detailsSentinelRef} className="h-0 w-full pointer-events-none" />
+
             {/* SECTION 4: RENTAL SPECIFICATIONS */}
             <div className="space-y-4">
               <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
@@ -639,24 +644,6 @@ export default function FlatmateRequirementPartnerDetails({
             {/* Contact Action & Report Footer */}
             {!isOwner && (
               <>
-                <hr className="lg:hidden border-gray-200 border-t my-4" />
-                <div className="lg:hidden space-y-4 min-w-0">
-                  <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                    {`Contact ${userObj?.name}`}
-                  </h3>
-
-                  <ContactAction
-                    userObj={userObj}
-                    listing={listing}
-                    listingData={listingData}
-                    targetId={listing._id}
-                    targetType="flatmaterequirement"
-                    userMobile={String(userMobile)}
-                    userImage={userImage}
-                    isOwner={isOwner}
-                  />
-                </div>
-
                 <hr className="border-gray-200 border-t my-4" />
                 <div className="pt-2 text-base sm:text-lg lg:text-xl font-semibold text-gray-900 flex items-center gap-1.5 flex-wrap">
                   <span>Found Wrong Information?</span>
@@ -686,6 +673,20 @@ export default function FlatmateRequirementPartnerDetails({
       <WishlistLoginModal
         isOpen={showWishlistLoginModal}
         onClose={() => setShowWishlistLoginModal(false)}
+      />
+
+      {/* Sticky Mobile Contact Action Bar */}
+      <StickyMobileContactAction
+        listing={listing}
+        userObj={userObj}
+        listingData={listingData}
+        targetId={listing._id}
+        targetType="flatmaterequirement"
+        name={name}
+        userMobile={String(userMobile)}
+        userImage={userImage}
+        isOwner={isOwner}
+        sentinelRef={detailsSentinelRef}
       />
     </section>
   );

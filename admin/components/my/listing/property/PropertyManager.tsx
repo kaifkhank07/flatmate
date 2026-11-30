@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useCallback, useMemo } from "react";
+import { usePathname } from "next/navigation";
 import { usePageMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
 import {
   fetchProperties,
-  fetchPropertyById,
   PropertyItem,
   PaginationMeta,
 } from "@/lib/api";
@@ -17,9 +18,6 @@ import SearchInput from "../../ui/SearchInput";
 import ResetFilterButton from "../../ui/ResetFilterButton";
 import Pagination from "../../ui/Pagination";
 
-import PropertyCreateDialog from "./PropertyCreateDialog";
-import PropertyEditDialog from "./PropertyEditDialog";
-import PropertyDetailsDialog from "./PropertyDetailsDialog";
 import PropertyStatusChangeDialog from "./PropertyStatusChangeDialog";
 import PropertyBulkStatusDialog from "./PropertyBulkStatusDialog";
 import DeletePropertyDialog from "./DeletePropertyDialog";
@@ -61,7 +59,12 @@ export default function PropertyManager({
   sub?: string;
 }) {
   usePageMotion();
+  const pathname = usePathname();
   const toast = useToast();
+
+  const basePath = pathname.startsWith("/super-admin")
+    ? "/super-admin/properties"
+    : "/admin/properties";
 
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<PropertyItem[]>([]);
@@ -79,17 +82,6 @@ export default function PropertyManager({
   const [selectedLocationFilter, setSelectedLocationFilter] = useState<string>("all");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
-
-  // Dialog Controls
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedEditPropertyId, setSelectedEditPropertyId] = useState<string | null>(null);
-
-  const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
-  const [selectedDetailsPropertyId, setSelectedDetailsPropertyId] = useState<string | null>(null);
-  const [drawerData, setDrawerData] = useState<PropertyItem | null>(null);
-  const [drawerLoading, setDrawerLoading] = useState(false);
 
   // Status Change Modal State
   const [statusModalTarget, setStatusModalTarget] = useState<PropertyItem | null>(null);
@@ -184,26 +176,6 @@ export default function PropertyManager({
     setSelectedIds(new Set());
   };
 
-  // Open Details Drawer
-  const handleOpenDetails = async (id: string) => {
-    setSelectedDetailsPropertyId(id);
-    setIsDetailsDialogOpen(true);
-    setDrawerLoading(true);
-    const res = await fetchPropertyById(id);
-    if (res.success && res.data) {
-      setDrawerData(res.data);
-    } else {
-      toast(res.message || "Failed to fetch property details");
-    }
-    setDrawerLoading(false);
-  };
-
-  // Open Edit Modal
-  const handleOpenEditModal = (item: PropertyItem) => {
-    setSelectedEditPropertyId(item._id);
-    setIsEditDialogOpen(true);
-  };
-
   // Open Status Modal
   const handleOpenStatusModal = (item: PropertyItem, newStatus: string) => {
     setStatusModalTarget(item);
@@ -272,9 +244,9 @@ export default function PropertyManager({
             <button className="btn btn-ghost sm" onClick={loadProperties}>
               <Icon name="refresh" size={13} /> Refresh
             </button>
-            <button className="btn btn-brand sm" onClick={() => setIsCreateDialogOpen(true)}>
+            <Link href={`${basePath}/create`} className="btn btn-brand sm">
               + Add Property
-            </button>
+            </Link>
           </div>
         }
       />
@@ -428,54 +400,61 @@ export default function PropertyManager({
                             aria-label={`Select ${item.title}`}
                           />
                         </td>
-                        <td
-                          className="td-person"
-                          style={{ cursor: "pointer" }}
-                          onClick={() => handleOpenDetails(item._id)}
-                        >
-                          <div
+                        <td className="td-person">
+                          <Link
+                            href={`${basePath}/${item._id}`}
                             style={{
-                              width: 44,
-                              height: 44,
-                              borderRadius: 8,
-                              background: "var(--bg-card-hover, rgba(255,255,255,0.06))",
-                              border: "1px solid var(--border)",
                               display: "flex",
                               alignItems: "center",
-                              justifyContent: "center",
-                              overflow: "hidden",
-                              flexShrink: 0,
+                              gap: 10,
+                              textDecoration: "none",
+                              color: "inherit",
                             }}
                           >
-                            {cover ? (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img
-                                src={cover}
-                                alt={item.title}
-                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                                onError={(e) => {
-                                  (e.target as HTMLElement).style.display = "none";
-                                }}
-                              />
-                            ) : (
-                              <Icon name="home" size={18} />
-                            )}
-                          </div>
-                          <div style={{ maxWidth: 200 }}>
-                            <strong
+                            <div
                               style={{
-                                display: "block",
+                                width: 44,
+                                height: 44,
+                                borderRadius: 8,
+                                background: "var(--bg-card-hover, rgba(255,255,255,0.06))",
+                                border: "1px solid var(--border)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
                                 overflow: "hidden",
-                                textOverflow: "ellipsis",
-                                whiteSpace: "nowrap",
+                                flexShrink: 0,
                               }}
                             >
-                              {item.title}
-                            </strong>
-                            <span style={{ fontSize: 11, color: "var(--ink-3)", whiteSpace: "nowrap", }}>
-                              {item.slug}
-                            </span>
-                          </div>
+                              {cover ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={cover}
+                                  alt={item.title}
+                                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                  onError={(e) => {
+                                    (e.target as HTMLElement).style.display = "none";
+                                  }}
+                                />
+                              ) : (
+                                <Icon name="home" size={18} />
+                              )}
+                            </div>
+                            <div style={{ maxWidth: 200 }}>
+                              <strong
+                                style={{
+                                  display: "block",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {item.title}
+                              </strong>
+                              <span style={{ fontSize: 11, color: "var(--ink-3)", whiteSpace: "nowrap" }}>
+                                {item.slug}
+                              </span>
+                            </div>
+                          </Link>
                         </td>
 
                         <td style={{ fontSize: 13, color: "var(--ink-2)" }}>
@@ -523,18 +502,18 @@ export default function PropertyManager({
 
                         <td style={{ whiteSpace: "nowrap" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>
-                            <button
+                            <Link
+                              href={`${basePath}/${item._id}`}
                               className="btn btn-ghost sm"
-                              onClick={() => handleOpenDetails(item._id)}
                             >
                               View
-                            </button>
-                            <button
+                            </Link>
+                            <Link
+                              href={`${basePath}/${item._id}/edit`}
                               className="btn btn-ghost sm"
-                              onClick={() => handleOpenEditModal(item)}
                             >
                               Edit
-                            </button>
+                            </Link>
                             {item.status === "pending" && (
                               <>
                                 <button
@@ -597,52 +576,13 @@ export default function PropertyManager({
         </Card>
       </div>
 
-      {/* Property Create Dialog */}
-      <PropertyCreateDialog
-        isOpen={isCreateDialogOpen}
-        onClose={() => setIsCreateDialogOpen(false)}
-        onSuccess={loadProperties}
-      />
-
-      {/* Property Edit Dialog */}
-      <PropertyEditDialog
-        isOpen={isEditDialogOpen}
-        propertyId={selectedEditPropertyId}
-        onClose={() => {
-          setIsEditDialogOpen(false);
-          setSelectedEditPropertyId(null);
-        }}
-        onSuccess={() => {
-          loadProperties();
-          if (selectedDetailsPropertyId) {
-            handleOpenDetails(selectedDetailsPropertyId);
-          }
-        }}
-      />
-
-      {/* Property Details Dialog */}
-      <PropertyDetailsDialog
-        isOpen={isDetailsDialogOpen}
-        property={drawerData}
-        loading={drawerLoading}
-        onClose={() => {
-          setIsDetailsDialogOpen(false);
-          setSelectedDetailsPropertyId(null);
-        }}
-        onEdit={(item) => handleOpenEditModal(item)}
-        onStatusChange={(item, newStatus) => handleOpenStatusModal(item, newStatus)}
-      />
-
       {/* Property Status Change Dialog */}
       <PropertyStatusChangeDialog
         property={statusModalTarget}
         newStatus={targetNewStatus}
         onClose={() => setStatusModalTarget(null)}
-        onSuccess={(updatedPropertyId) => {
+        onSuccess={() => {
           loadProperties();
-          if (updatedPropertyId && selectedDetailsPropertyId === updatedPropertyId) {
-            handleOpenDetails(updatedPropertyId);
-          }
         }}
       />
 
@@ -662,11 +602,7 @@ export default function PropertyManager({
       <DeletePropertyDialog
         property={deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        onSuccess={(deletedPropertyId) => {
-          if (selectedDetailsPropertyId === deletedPropertyId) {
-            setIsDetailsDialogOpen(false);
-            setSelectedDetailsPropertyId(null);
-          }
+        onSuccess={() => {
           loadProperties();
         }}
       />

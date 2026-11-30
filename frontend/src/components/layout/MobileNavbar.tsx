@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useMobileNavbarStore } from "@/store/useMobileNavbarStore";
 import { CircleEllipsis, CircleUser, HousePlus, LucideIcon, MessageCircle, Search } from "lucide-react";
 import ChatBell from "@/components/dashboard/chat/ChatBell";
 
@@ -18,10 +19,17 @@ export default function MobileNavbar() {
   useEffect(() => {
     lastScrollY.current = window.scrollY;
 
+    const initialHeight = navbarRef.current?.offsetHeight;
+    useMobileNavbarStore
+      .getState()
+      .setMobileNavbarVisible(true, initialHeight, window.scrollY <= 20);
+
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
       const navbar = navbarRef.current;
       if (!navbar) return;
+
+      const navHeight = navbar.offsetHeight;
 
       // Always show near top of page
       if (currentScrollY <= 20) {
@@ -32,6 +40,9 @@ export default function MobileNavbar() {
           ease: "power2.out",
           overwrite: "auto",
         });
+        useMobileNavbarStore
+          .getState()
+          .setMobileNavbarVisible(true, navHeight, true);
         lastScrollY.current = currentScrollY;
         return;
       }
@@ -45,6 +56,9 @@ export default function MobileNavbar() {
           ease: "power2.out",
           overwrite: "auto",
         });
+        useMobileNavbarStore
+          .getState()
+          .setMobileNavbarVisible(false, navHeight, false);
       }
       // Scroll Up -> Show MobileNavbar smoothly
       else if (currentScrollY < lastScrollY.current - 5) {
@@ -55,6 +69,9 @@ export default function MobileNavbar() {
           ease: "power2.out",
           overwrite: "auto",
         });
+        useMobileNavbarStore
+          .getState()
+          .setMobileNavbarVisible(true, navHeight, false);
       }
 
       lastScrollY.current = currentScrollY;
@@ -133,6 +150,11 @@ export default function MobileNavbar() {
                     showBadgeOnly
                     className="absolute -top-0.5 -right-1 min-w-[17px] h-[17px] px-1 text-[10px] font-bold text-white bg-[#0066F9] rounded-full border-2 border-white flex items-center justify-center shadow-xs"
                   />
+                )}
+                {item.id === "add-listing" && (
+                  <span className="absolute top-0 -right-4 px-1 py-0.5 text-[8.5px] font-extrabold uppercase text-slate-950 bg-amber-400 rounded-full shadow-xs leading-none tracking-wide">
+                    FREE
+                  </span>
                 )}
               </div>
               <span className="text-[11px] leading-tight font-medium tracking-tight whitespace-nowrap">

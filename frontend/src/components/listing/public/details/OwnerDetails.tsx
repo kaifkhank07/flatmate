@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Phone, MessageSquare, BriefcaseBusiness } from "lucide-react";
+import { Phone, MessageSquare, BriefcaseBusiness, Venus } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { getMediaUrl } from "@/lib/api";
 import { CallModal, ChatModal } from "@/components/listing/shared/modals";
@@ -133,40 +133,77 @@ export default function OwnerDetails({
         </div>
 
         {/* User Information */}
-        <div className="flex-1 min-w-0 lg:w-full flex flex-col items-start lg:items-center gap-2 lg:gap-3">
+        <div className="flex-1 min-w-0 lg:w-full flex flex-col items-start lg:items-center gap-y-1 sm:gap-3">
+
           <h2 className="w-full text-base sm:text-xl lg:text-2xl font-medium text-[#1E3A8A] text-left lg:text-center tracking-tight leading-tight break-words">
             {name}
           </h2>
 
-          {/* Occupation & Contact Actions */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+          {/* Occupation & Gender - Mobile */}
+          <div className="w-full flex sm:hidden items-center justify-between gap-2">
+            <div className="flex items-center flex-wrap gap-1.5 min-w-0 text-xs text-gray-600">
+              {occupation && <span>{occupation}</span>}
+              {occupation && gender && <span className="text-gray-400">|</span>}
+              {gender && <span>{gender}</span>}
+            </div>
+
+            {!isOwner && (
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleCallClick}
+                  className="w-8 h-8 rounded-full bg-blue-700 hover:bg-accent text-white flex items-center justify-center transition-all cursor-pointer shadow-sm active:scale-95"
+                  aria-label="Contact"
+                >
+                  <Phone className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleChatClick}
+                  className="w-8 h-8 rounded-full bg-accent hover:bg-blue-700 text-white flex items-center justify-center transition-all cursor-pointer shadow-sm active:scale-95"
+                  aria-label="Chat"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Occupation, Gender & Contact - Desktop */}
+          <div className="hidden sm:flex flex-wrap items-center justify-start lg:justify-center gap-2">
             {occupation && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-gray-300 bg-white text-[11px] sm:text-sm font-medium text-gray-700 max-w-full min-w-0 mx-auto">
-                <BriefcaseBusiness className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 shrink-0" />
-                <span className="truncate">{occupation}</span>
+              <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-700">
+                <BriefcaseBusiness className="w-4 h-4 text-gray-400 shrink-0" />
+                <span>{occupation}</span>
+              </div>
+            )}
+
+            {gender && (
+              <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-700">
+                <Venus className="w-4 h-4 text-gray-400 shrink-0" />
+                <span>{gender}</span>
               </div>
             )}
 
             {!isOwner && (
               <>
-                {/* Contact */}
                 <button
                   type="button"
                   onClick={handleCallClick}
-                  className="w-8 h-8 sm:w-auto sm:h-auto sm:min-w-[112px] sm:py-2 sm:px-4 bg-blue-700 hover:bg-accent text-white font-medium text-xs sm:text-sm lg:text-base rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-95 shrink-0"
+                  className="inline-flex items-center justify-center gap-2 min-w-[112px] px-4 py-2 bg-blue-700 hover:bg-accent text-white font-medium text-sm rounded-full transition-all cursor-pointer shadow-sm active:scale-95"
                 >
-                  <Phone className="w-4 h-4 lg:w-5 lg:h-5 shrink-0" />
-                  <span className="hidden sm:inline">Contact</span>
+                  <Phone className="w-4 h-4" />
+                  Contact
                 </button>
 
-                {/* Chat */}
                 <button
                   type="button"
                   onClick={handleChatClick}
-                  className="w-8 h-8 sm:w-auto sm:h-auto sm:min-w-[112px] sm:py-2 sm:px-4 bg-accent hover:bg-blue-700 text-white font-medium text-xs sm:text-sm lg:text-base rounded-full flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-95 shrink-0"
+                  className="inline-flex items-center justify-center gap-2 min-w-[112px] px-4 py-2 bg-accent hover:bg-blue-700 text-white font-medium text-sm rounded-full transition-all cursor-pointer shadow-sm active:scale-95"
                 >
-                  <MessageSquare className="w-4 h-4 lg:w-5 lg:h-5 shrink-0" />
-                  <span className="hidden sm:inline">Chat</span>
+                  <MessageSquare className="w-4 h-4" />
+                  Chat
                 </button>
               </>
             )}

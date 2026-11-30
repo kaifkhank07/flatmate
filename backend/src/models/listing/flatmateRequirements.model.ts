@@ -239,7 +239,6 @@ const flatmateRequirementSchema = new Schema<IFlatmateRequirement>(
       type: String,
       enum: ['any', 'single', 'shared'],
       default: 'any',
-      index: true,
     },
 
     occupationPreference: {

@@ -280,12 +280,7 @@ export const getListings = async (req: Request, res: Response): Promise<Response
       }
     }
 
-    // 5. Gender Preference Filter (Flatmate Requirements)
-    const rawGender = query.genderPreference as string | undefined;
-    const genderPref = rawGender ? rawGender.trim().toLowerCase() : undefined;
-    if (genderPref && genderPref !== 'all' && genderPref !== 'any') {
-      flatmateFilter.genderPreference = genderPref;
-    }
+    // 5. Gender Preference / User Gender Filter (Handled after postType resolution below)
 
     // 6. Occupation Preference Filter (Flatmate Requirements)
     const occPref = query.occupationPreference as string;
@@ -296,7 +291,7 @@ export const getListings = async (req: Request, res: Response): Promise<Response
     // Tenant Preference (Property)
     const tenantPref = query.tenantPreference as string | undefined;
     if (tenantPref && tenantPref !== 'all') {
-      propertyFilter.tenantPreference = { $in: [tenantPref, 'anyone'] };
+      propertyFilter.tenantPreference = tenantPref.toLowerCase();
     }
 
     // Occupancy Preference (Flatmate)
@@ -390,6 +385,39 @@ export const getListings = async (req: Request, res: Response): Promise<Response
     }
     if (query.partnerType && query.partnerType !== 'all') {
       flatmateFilter.partnerType = query.partnerType;
+    }
+
+    // 9b. Gender Filtering for Flatmate Requirements:
+    // - For category "Flatmate" (postType === 'property' or userGender): strictly filter by the posting user's actual profile gender
+    // - For category "Room" (postType === 'partner'): strictly filter by genderPreference (no 'any' combined for specific genders)
+    // - For category "All" (no postType): strictly filter using $or combining user's gender for Flatmate and genderPreference for Room
+    // - When selectedGender is 'all' or undefined: no gender restriction is applied
+    // - When selectedGender is 'any': strictly matches 'any'
+    const rawGender = (query.userGender || query.gender || query.genderPreference) as string | undefined;
+    const selectedGender = rawGender ? rawGender.trim().toLowerCase() : undefined;
+
+    if (selectedGender && selectedGender !== 'all') {
+      const matchingProfiles = await UserProfile.find(
+        { gender: selectedGender },
+        { userId: 1 }
+      ).lean();
+      const matchingUserIds = matchingProfiles.map((p) => p.userId);
+
+      if (flatmateFilter.postType === 'property' || query.userGender) {
+        flatmateFilter.userId = { $in: matchingUserIds };
+        delete flatmateFilter.genderPreference;
+      } else if (flatmateFilter.postType === 'partner') {
+        flatmateFilter.genderPreference = selectedGender;
+      } else {
+        const genderCondition = {
+          $or: [
+            { postType: 'partner', genderPreference: selectedGender },
+            { postType: 'property', userId: { $in: matchingUserIds } },
+          ],
+        };
+        flatmateFilter.$and = flatmateFilter.$and || [];
+        flatmateFilter.$and.push(genderCondition);
+      }
     }
 
     // 10. Fetch index items (projections of _id, createdAt, location, rent) based on sourceType
@@ -1207,9 +1235,7 @@ export const getMyListings = async (
       genderPref &&
       genderPref !== 'all'
     ) {
-      flatmateFilter.genderPreference = {
-        $in: [genderPref, 'any'],
-      };
+      flatmateFilter.genderPreference = genderPref.toLowerCase();
     }
 
     // 10. Occupation Preference Filter (Flatmate)
@@ -1228,7 +1254,7 @@ export const getMyListings = async (
     // Tenant Preference (Property)
     const tenantPref = query.tenantPreference as string | undefined;
     if (tenantPref && tenantPref !== 'all') {
-      propertyFilter.tenantPreference = { $in: [tenantPref, 'anyone'] };
+      propertyFilter.tenantPreference = tenantPref.toLowerCase();
     }
 
     // Occupancy Preference (Flatmate)

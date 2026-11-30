@@ -38,8 +38,8 @@ export default function ListingManager() {
 
   const [selectedCategory, setSelectedCategory] =
     useState<ListingCategory>("All");
-  const [selectedGender, setSelectedGender] = useState<GenderFilter>("Any");
-  const [selectedTenantPreference, setSelectedTenantPreference] = useState<string>("Any");
+  const [selectedGender, setSelectedGender] = useState<GenderFilter>("All");
+  const [selectedTenantPreference, setSelectedTenantPreference] = useState<string>("All");
   const [selectedSort, setSelectedSort] = useState<ListingSortOption>("relevance");
   const [selectedFurnishing, setSelectedFurnishing] = useState<FurnishingType>("all");
   const [selectedPropertyType, setSelectedPropertyType] = useState<string>("all");
@@ -185,16 +185,21 @@ export default function ListingManager() {
       setSelectedBhk("all");
     }
 
-    let tenantPreference: TenantPreference | undefined = undefined;
+    let tenantPreference: TenantPreference | 'all' | undefined = undefined;
     let genderPreference: any = undefined;
+    let userGender: any = undefined;
 
     if (cat === "Property") {
       if (selectedTenantPreference === "Bachelor's") tenantPreference = "bachelors";
       else if (selectedTenantPreference === "Family") tenantPreference = "family";
       else if (selectedTenantPreference === "Anyone") tenantPreference = "anyone";
-    } else {
+      else tenantPreference = undefined;
+    } else if (cat === "Flatmate") {
+      userGender =
+        selectedGender === "Male" ? "male" : selectedGender === "Female" ? "female" : selectedGender === "Any" ? "any" : undefined;
+    } else if (cat === "Flat") {
       genderPreference =
-        selectedGender === "Male" ? "male" : selectedGender === "Female" ? "female" : "any";
+        selectedGender === "Male" ? "male" : selectedGender === "Female" ? "female" : selectedGender === "Any" ? "any" : undefined;
     }
 
     setFilters({
@@ -205,6 +210,7 @@ export default function ListingManager() {
       bhk: nextBhk === "all" ? undefined : (nextBhk as any),
       tenantPreference,
       genderPreference,
+      userGender,
       page: 1,
     });
   };
@@ -212,19 +218,32 @@ export default function ListingManager() {
   // Handle Gender Filter Selection
   const handleSelectGender = (gender: GenderFilter) => {
     setSelectedGender(gender);
-    const genderPreference =
-      gender === "Male" ? "male" : gender === "Female" ? "female" : "any";
+    const resolvedGender =
+      gender === "Male" ? "male" : gender === "Female" ? "female" : gender === "Any" ? "any" : undefined;
 
-    setFilters({ genderPreference, page: 1 });
+    if (selectedCategory === "Flatmate") {
+      setFilters({
+        userGender: resolvedGender,
+        genderPreference: undefined,
+        page: 1,
+      });
+    } else {
+      setFilters({
+        genderPreference: resolvedGender,
+        userGender: undefined,
+        page: 1,
+      });
+    }
   };
 
   // Handle Tenant Preference Filter Selection (for Property)
   const handleSelectTenantPreference = (pref: string) => {
     setSelectedTenantPreference(pref);
-    let tenantPreference: TenantPreference | undefined = undefined;
+    let tenantPreference: TenantPreference | 'all' | undefined = undefined;
     if (pref === "Bachelor's") tenantPreference = "bachelors";
     else if (pref === "Family") tenantPreference = "family";
     else if (pref === "Anyone") tenantPreference = "anyone";
+    else tenantPreference = undefined;
 
     setFilters({ tenantPreference, page: 1 });
   };
@@ -286,8 +305,8 @@ export default function ListingManager() {
   // Handle Filter Reset
   const handleResetFilters = () => {
     setSelectedCategory("All");
-    setSelectedGender("Any");
-    setSelectedTenantPreference("Any");
+    setSelectedGender("All");
+    setSelectedTenantPreference("All");
     setSelectedSort("relevance");
     setSelectedFurnishing("all");
     setSelectedPropertyType("all");
@@ -302,8 +321,6 @@ export default function ListingManager() {
 
   const hasActiveFilters =
     selectedCategory !== "All" ||
-    selectedTenantPreference !== "Any" ||
-    selectedGender !== "Any" ||
     selectedSort !== "relevance" ||
     selectedFurnishing !== "all" ||
     minBudget !== undefined ||
@@ -315,8 +332,8 @@ export default function ListingManager() {
     // Reset to default filters when opening the listing page
     if (!cityParam && !categoryParam && !propertyTypeParam) {
       setSelectedCategory("All");
-      setSelectedGender("Any");
-      setSelectedTenantPreference("Any");
+      setSelectedGender("All");
+      setSelectedTenantPreference("All");
       setSelectedSort("relevance");
       setSelectedFurnishing("all");
       setSelectedPropertyType("all");

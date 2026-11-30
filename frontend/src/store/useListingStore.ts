@@ -173,7 +173,7 @@ const initialFilters: ListingQueryParams = {
   page: 1,
   limit: 10,
   sourceType: 'all',
-  genderPreference: 'any',
+  genderPreference: undefined,
   tenantPreference: undefined,
   furnishing: 'all',
   minBudget: undefined,
