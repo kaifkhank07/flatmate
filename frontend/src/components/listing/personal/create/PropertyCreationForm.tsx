@@ -37,7 +37,7 @@ import {
 import { PropertyType } from "@/types/listing";
 import { ViewReveal } from "@/components/animation";
 import RichTextEditor, { isRichTextEmpty } from "@/components/listing/shared/RichTextEditor";
-import { validateDescriptionContact } from "@/utils/contactFilter";
+import { validateDescriptionContact, getDescriptionPlainTextLength } from "@/utils/contactFilter";
 
 interface PropertyCreationFormProps {
   onBack: () => void;
@@ -93,6 +93,14 @@ export default function PropertyCreationForm({
       setPostedBy(user.userType as any);
     }
   }, [user?.userType]);
+
+  const isOwnerPostedByOwner = user?.userType === "owner" && postedBy === "owner";
+
+  useEffect(() => {
+    if (isOwnerPostedByOwner && brokerageAvailable) {
+      setBrokerageAvailable(false);
+    }
+  }, [isOwnerPostedByOwner, brokerageAvailable]);
   const [rentAmount, setRentAmount] = useState("");
   const [securityDeposit, setSecurityDeposit] = useState("");
   const [maintenanceAmount, setMaintenanceAmount] = useState("");
@@ -292,6 +300,10 @@ export default function PropertyCreationForm({
       errors.propertyType = "Please select a property type.";
     }
 
+    if (!bedrooms) {
+      errors.bedrooms = "Please select Bedrooms / BHK.";
+    }
+
     if (!rentAmount || Number(rentAmount) <= 0) {
       errors.rentAmount = "Please enter a rent amount greater than 0.";
     }
@@ -312,6 +324,8 @@ export default function PropertyCreationForm({
 
     if (isRichTextEmpty(description)) {
       errors.description = "Please enter a listing description.";
+    } else if (getDescriptionPlainTextLength(description) > 500) {
+      errors.description = "Description cannot exceed 500 characters.";
     } else {
       const contactCheck = validateDescriptionContact(description);
       if (contactCheck.hasContact) {
@@ -407,7 +421,7 @@ export default function PropertyCreationForm({
               ...(bedrooms && { bedrooms }),
             }
             : undefined,
-        brokerage: brokerageAvailable,
+        brokerage: isOwnerPostedByOwner ? false : brokerageAvailable,
         postedBy: (user?.userType as any) || postedBy || "owner",
         area: area ? Number(area) : 0,
         location: locationId,
@@ -693,12 +707,15 @@ export default function PropertyCreationForm({
                 {/* Bedrooms / BHK */}
                 <div className="space-y-2">
                   <label className="block text-sm sm:text-base font-regular text-black">
-                    Bedrooms / BHK
+                    Bedrooms / BHK <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={bedrooms}
-                    onChange={(e) => setBedrooms(e.target.value)}
-                    className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none cursor-pointer"
+                    onChange={(e) => {
+                      setBedrooms(e.target.value);
+                      clearFieldError("bedrooms");
+                    }}
+                    className={`w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm focus:outline-none focus:ring-2 transition-all border cursor-pointer ${fieldErrors.bedrooms ? "border-red-400 focus:ring-red-100" : "border-transparent focus:ring-brand-blue/30"}`}
                   >
                     <option value="">Select BHK</option>
                     <option value="1_rk">1 RK</option>
@@ -709,6 +726,9 @@ export default function PropertyCreationForm({
                     <option value="5_bhk">5 BHK</option>
                     <option value="5_plus_bhk">5+ BHK</option>
                   </select>
+                  {fieldErrors.bedrooms && (
+                    <p className="text-xs text-red-500 mt-1 pl-1">{fieldErrors.bedrooms}</p>
+                  )}
                 </div>
 
                 {/* Facing */}
@@ -824,19 +844,21 @@ export default function PropertyCreationForm({
                 </div>
 
                 {/* Brokerage Facility */}
-                <div className="space-y-2">
-                  <label className="block text-sm sm:text-base font-regular text-black">
-                    Brokerage Applicable
-                  </label>
-                  <select
-                    value={brokerageAvailable ? "yes" : "no"}
-                    onChange={(e) => setBrokerageAvailable(e.target.value === "yes")}
-                    className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none cursor-pointer"
-                  >
-                    <option value="no">No</option>
-                    <option value="yes">Yes</option>
-                  </select>
-                </div>
+                {!isOwnerPostedByOwner && (
+                  <div className="space-y-2">
+                    <label className="block text-sm sm:text-base font-regular text-black">
+                      Brokerage Applicable
+                    </label>
+                    <select
+                      value={brokerageAvailable ? "yes" : "no"}
+                      onChange={(e) => setBrokerageAvailable(e.target.value === "yes")}
+                      className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none cursor-pointer"
+                    >
+                      <option value="no">No</option>
+                      <option value="yes">Yes</option>
+                    </select>
+                  </div>
+                )}
 
                 {/* Available From */}
                 <div className="space-y-2">
@@ -929,6 +951,7 @@ export default function PropertyCreationForm({
                       setDescription(val);
                       clearFieldError("description");
                     }}
+                    maxLength={500}
                     placeholder="Provide Property Highlights, Rules, Nearby Landmarks…"
                     restrictContactInfo={true}
                   />

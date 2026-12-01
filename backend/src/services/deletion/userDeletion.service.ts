@@ -14,6 +14,7 @@ import { ChatConversation } from '../../models/chats/ChatConversation';
 import { propertyDeletionService } from './propertyDeletion.service';
 import { flatmateRequirementDeletionService } from './flatmateRequirementDeletion.service';
 import { deleteFile } from '../aws/s3.service';
+import { disconnectUserSockets } from '../../socket/chat.socket';
 import { runInTransaction } from '../../utils/transaction.util';
 import { logger } from '../../utils/logger.util';
 
@@ -153,6 +154,9 @@ export class UserDeletionService {
       );
     });
 
+    // Disconnect any active WebSocket sessions for the soft-deleted user
+    disconnectUserSockets(userObjId);
+
     logger.info(
       `[UserDeletionService] User ${userIdStr} soft-deleted. Closed ${closedPropertiesCount} properties, ${closedRequirementsCount} flatmate posts. Revoked ${revokedSessionsCount} sessions. Deleted ${deletedWishlistCount} wishlists.`
     );
@@ -250,7 +254,7 @@ export class UserDeletionService {
 
   /**
    * Restore a soft-deleted user account.
-   * Resets soft-deletion flags and reactivates the account.
+   * Resets soft-deletion flags, reactivates the account, and reactivates all previously deactivated chat conversations.
    * Note: Listings (Property, FlatmateRequirement) intentionally remain in status: 'closed'
    * so obsolete listings are not automatically published without explicit user review.
    *
@@ -276,15 +280,60 @@ export class UserDeletionService {
       return true;
     }
 
-    user.isDeleted = false;
-    user.accountStatus = 'active';
-    user.deletedAt = undefined;
-    user.deletedBy = undefined;
-    user.deactiveAt = undefined;
-    user.deactiveBy = undefined;
-    await user.save();
+    let reactivatedConversationsCount = 0;
 
-    logger.info(`[UserDeletionService] User ${userIdStr} restored successfully.`);
+    await runInTransaction(async (session: ClientSession | null) => {
+      const sessionOption = session ? { session } : {};
+
+      // 1. Reset user soft-deletion and deactivation flags
+      user.isDeleted = false;
+      user.accountStatus = 'active';
+      user.deletedAt = undefined;
+      user.deletedBy = undefined;
+      user.deactiveAt = undefined;
+      user.deactiveBy = undefined;
+      await user.save(sessionOption);
+
+      // 2. Reactivate ChatConversations where user is a participant AND the other participant is not soft-deleted
+      const inactiveConvs = await ChatConversation.find(
+        { participants: userObjId, isActive: false },
+        '_id participants',
+        sessionOption
+      );
+
+      const otherUserIds = inactiveConvs
+        .map((c) => c.participants.find((p) => !p.equals(userObjId)))
+        .filter((id): id is Types.ObjectId => Boolean(id));
+
+      if (otherUserIds.length > 0) {
+        const nonDeletedOthers = await User.find(
+          { _id: { $in: otherUserIds }, isDeleted: false },
+          '_id',
+          sessionOption
+        );
+        const nonDeletedIdSet = new Set(nonDeletedOthers.map((u) => u._id.toString()));
+
+        const convIdsToReactivate = inactiveConvs
+          .filter((c) => {
+            const otherId = c.participants.find((p) => !p.equals(userObjId));
+            return otherId && nonDeletedIdSet.has(otherId.toString());
+          })
+          .map((c) => c._id);
+
+        if (convIdsToReactivate.length > 0) {
+          const chatRes = await ChatConversation.updateMany(
+            { _id: { $in: convIdsToReactivate }, isActive: false },
+            { isActive: true },
+            sessionOption
+          );
+          reactivatedConversationsCount = chatRes.modifiedCount || 0;
+        }
+      }
+    });
+
+    logger.info(
+      `[UserDeletionService] User ${userIdStr} restored successfully. Reactivated ${reactivatedConversationsCount} chat conversations.`
+    );
     return true;
   }
 }

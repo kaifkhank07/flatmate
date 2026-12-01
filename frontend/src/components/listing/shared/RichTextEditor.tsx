@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useMemo, useEffect } from "react";
+import React, { useMemo, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { AlertTriangle } from "lucide-react";
 import "react-quill-new/dist/quill.snow.css";
 import {
   validateDescriptionContact,
+  getDescriptionPlainTextLength,
   ContactValidationResult,
 } from "@/utils/contactFilter";
 
@@ -29,6 +30,7 @@ interface RichTextEditorProps {
   id?: string;
   className?: string;
   error?: string;
+  maxLength?: number;
   restrictContactInfo?: boolean;
   onContactValidationChange?: (result: ContactValidationResult) => void;
 }
@@ -37,7 +39,9 @@ interface RichTextEditorProps {
 const ReactQuill = dynamic(
   async () => {
     const { default: RQ } = await import("react-quill-new");
-    return RQ;
+    return function QuillWithRef({ forwardedRef, ...props }: any) {
+      return <RQ ref={forwardedRef} {...props} />;
+    };
   },
   {
     ssr: false,
@@ -56,17 +60,20 @@ export default function RichTextEditor({
   id,
   className = "",
   error,
+  maxLength,
   restrictContactInfo = false,
   onContactValidationChange,
 }: RichTextEditorProps) {
+  const quillRef = useRef<any>(null);
   const modules = useMemo(
     () => ({
-      toolbar: [
-        [{ header: [1, 2, 3, false] }],
-        ["bold", "italic", "underline", "strike"],
-        [{ list: "ordered" }, { list: "bullet" }],
-        ["link", "clean"],
-      ],
+      // toolbar: [
+      //   [{ header: [1, 2, 3, false] }],
+      //   ["bold", "italic", "underline", "strike"],
+      //   [{ list: "ordered" }, { list: "bullet" }],
+      //   ["link", "clean"],
+      // ],
+      toolbar: false,
     }),
     []
   );
@@ -89,29 +96,93 @@ export default function RichTextEditor({
   }, [restrictContactInfo, contactValidation, onContactValidationChange]);
 
   const isContactRestricted = restrictContactInfo && Boolean(contactValidation?.hasContact);
+  const charCount = useMemo(() => getDescriptionPlainTextLength(value), [value]);
+
+  const handleEditorChange = (
+    html: string,
+    _delta: any,
+    _source: string,
+    editor: any
+  ) => {
+    if (maxLength !== undefined && editor) {
+      const plainText = editor.getText().replace(/\n$/, "");
+      if (plainText.length > maxLength) {
+        const quill = quillRef.current?.getEditor?.();
+        if (quill) {
+          const sel = quill.getSelection();
+          quill.deleteText(maxLength, plainText.length - maxLength, "silent");
+          const clampedHtml =
+            typeof quill.getSemanticHTML === "function"
+              ? quill.getSemanticHTML()
+              : quill.root.innerHTML;
+          if (sel) {
+            quill.setSelection(Math.min(sel.index, maxLength), 0, "silent");
+          }
+          onChange(clampedHtml);
+          return;
+        }
+      }
+    }
+    onChange(html);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (maxLength === undefined) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key.length > 1) return;
+
+    const quill = quillRef.current?.getEditor?.();
+    if (!quill) return;
+
+    const plainLength = quill.getText().replace(/\n$/, "").length;
+    const selection = quill.getSelection();
+    const selectedLength = selection ? selection.length : 0;
+
+    if (plainLength - selectedLength >= maxLength) {
+      e.preventDefault();
+    }
+  };
 
   return (
     <div className={`rich-text-editor-wrapper space-y-2 ${className}`}>
       <div
-        className={`w-full bg-[#F3F4F6] rounded-2xl overflow-hidden border transition-all ${
-          error
-            ? "border-rose-400 focus-within:ring-2 focus-within:ring-rose-200"
-            : isContactRestricted
+        className={`w-full bg-[#F3F4F6] rounded-2xl overflow-hidden border transition-all ${error
+          ? "border-rose-400 focus-within:ring-2 focus-within:ring-rose-200"
+          : isContactRestricted
             ? "border-amber-400 focus-within:ring-2 focus-within:ring-amber-200 bg-amber-50/20"
             : "border-transparent focus-within:bg-white focus-within:border-brand-blue/30 focus-within:ring-2 focus-within:ring-brand-blue/20"
-        }`}
+          }`}
       >
         <ReactQuill
+          forwardedRef={quillRef}
           id={id}
           theme="snow"
           value={value}
-          onChange={onChange}
+          onChange={handleEditorChange}
+          onKeyDown={handleKeyDown}
           modules={modules}
           formats={formats}
           placeholder={placeholder}
           className="rich-text-quill"
         />
       </div>
+
+      {/* Live Character Counter */}
+      {maxLength !== undefined && (
+        <div className="flex items-center justify-end px-1">
+          <span
+            className={`text-xs font-medium tabular-nums ${charCount > maxLength
+              ? "text-rose-500 font-semibold"
+              : charCount >= maxLength
+                ? "text-rose-500"
+                : charCount >= Math.floor(maxLength * 0.9)
+                  ? "text-amber-600"
+                  : "text-gray-500"
+              }`}
+          >
+            {charCount}/{maxLength}
+          </span>
+        </div>
+      )}
 
       {/* Contact Restriction Warning Banner */}
       {isContactRestricted && (

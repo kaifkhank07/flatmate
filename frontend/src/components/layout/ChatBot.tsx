@@ -76,13 +76,51 @@ export default function ChatBot() {
   if (!botKey) return null;
 
   return (
+    // <style>{`
+    //   @media (max-width: 1023px) {
+    //     #botpenguin-launcher-12 {
+    //       bottom: ${mobileBottom} !important;
+    //       transition: bottom 0.35s cubic-bezier(0, 0, 0.2, 1) !important;
+    //     }
+    //   }
+    // `}</style>
+
+
     <style>{`
-      @media (max-width: 1023px) {
-        #botpenguin-launcher-12 {
-          bottom: ${mobileBottom} !important;
-          transition: bottom 0.35s cubic-bezier(0, 0, 0.2, 1) !important;
-        }
-      }
-    `}</style>
+  /* Reduce chatbot icon size */
+  #botpenguin-launcher-12 {
+    transform: scale(0.75) !important;
+    transform-origin: bottom right !important;
+  }
+
+  /* Hide greeting by default and match its size to the icon */
+  #botpenguin-launcher-text-12 {
+    transform: scale(0.85) !important;
+    transform-origin: bottom right !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transition: opacity 0.2s ease, visibility 0.2s ease !important;
+  }
+
+  /* Show greeting on desktop hover */
+  @media (min-width: 1024px) {
+    body:has(#botpenguin-launcher-12:hover) #botpenguin-launcher-text-12 {
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+  }
+
+  /* Hide greeting on mobile */
+  @media (max-width: 1023px) {
+    #botpenguin-launcher-text-12 {
+      display: none !important;
+    }
+
+    #botpenguin-launcher-12 {
+      bottom: ${mobileBottom} !important;
+      transition: bottom 0.35s cubic-bezier(0, 0, 0.2, 1) !important;
+    }
+  }
+`}</style>
   );
 }

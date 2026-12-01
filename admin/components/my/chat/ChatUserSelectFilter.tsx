@@ -88,7 +88,14 @@ function UserSelectDropdown({
           <div className="flex items-center gap-2.5 min-w-0">
             <Avatar name={getUserName(selectedUser)} src={getUserAvatarSrc(selectedUser)} size={26} />
             <div className="min-w-0 text-xs leading-tight">
-              <div className="font-semibold text-[var(--ink)] truncate">{getUserName(selectedUser)}</div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold text-[var(--ink)] truncate">{getUserName(selectedUser)}</span>
+                {selectedUser.isDeleted && (
+                  <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-rose-100 text-rose-700 shrink-0">
+                    Deleted
+                  </span>
+                )}
+              </div>
               {selectedUser.email && (
                 <div className="text-[10px] text-[var(--ink-3)] truncate mt-0.5">{selectedUser.email}</div>
               )}
@@ -153,7 +160,14 @@ function UserSelectDropdown({
                     >
                       <Avatar name={getUserName(user)} src={getUserAvatarSrc(user)} size={26} />
                       <div className="min-w-0 flex-1">
-                        <div className="font-semibold truncate">{getUserName(user)}</div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold truncate">{getUserName(user)}</span>
+                          {user.isDeleted && (
+                            <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-rose-100 text-rose-700 shrink-0">
+                              Deleted
+                            </span>
+                          )}
+                        </div>
                         {user.email && <div className="text-[10px] text-[var(--ink-3)] truncate">{user.email}</div>}
                       </div>
                     </div>

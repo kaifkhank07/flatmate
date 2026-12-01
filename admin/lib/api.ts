@@ -1900,6 +1900,7 @@ export interface ChatParticipant {
   email?: string;
   mobile?: string;
   accountStatus?: string;
+  isDeleted?: boolean;
   profileVerified?: boolean;
   verificationStatus?: string;
   firstName?: string;

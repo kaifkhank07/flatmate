@@ -682,16 +682,27 @@ export const getUsers = async (req: Request, res: Response): Promise<Response> =
     }
     // Note: When isDeleted is 'all' or filter is 'all', all entries (active, inactive, deleted) are included in normal list!
 
-    if (search) {
-      const searchRegex = new RegExp(search as string, 'i');
+    if (search && (search as string).trim()) {
+      const trimmedSearch = (search as string).trim();
+      const escapedSearch = trimmedSearch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const searchRegex = new RegExp(escapedSearch, 'i');
+      const tokens = trimmedSearch.split(/\s+/).filter(Boolean);
 
-      const matchingProfiles = await UserProfile.find({
-        $or: [
-          { firstName: searchRegex },
-          { lastName: searchRegex },
-        ],
-      }).select('userId');
+      const profileFilter =
+        tokens.length > 1
+          ? {
+              $and: tokens.map((token) => {
+                const tokenRegex = new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+                return {
+                  $or: [{ firstName: tokenRegex }, { lastName: tokenRegex }],
+                };
+              }),
+            }
+          : {
+              $or: [{ firstName: searchRegex }, { lastName: searchRegex }],
+            };
 
+      const matchingProfiles = await UserProfile.find(profileFilter).select('userId');
       const profileUserIds = matchingProfiles.map((p) => p.userId);
 
       query.$or = [

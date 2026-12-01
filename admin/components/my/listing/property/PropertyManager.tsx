@@ -21,6 +21,7 @@ import Pagination from "../../ui/Pagination";
 import PropertyStatusChangeDialog from "./PropertyStatusChangeDialog";
 import PropertyBulkStatusDialog from "./PropertyBulkStatusDialog";
 import DeletePropertyDialog from "./DeletePropertyDialog";
+import { ListingOwnerCell, ListingLocationCell } from "../shared/ListingTableCells";
 
 const LIMIT = 10;
 
@@ -207,24 +208,6 @@ export default function PropertyManager({
     return null;
   };
 
-  const getLocationName = (loc: unknown): string => {
-    if (!loc) return "Unknown Location";
-    if (typeof loc === "object" && loc !== null) {
-      const l = loc as Record<string, unknown>;
-      return String(l.name || l.formattedAddress || l.city || "Location");
-    }
-    return String(loc);
-  };
-
-  const getOwnerLabel = (owner: unknown): string => {
-    if (!owner) return "Unknown Owner";
-    if (typeof owner === "object" && owner !== null) {
-      const o = owner as Record<string, unknown>;
-      return String(o.email || o.mobile || o._id || "User");
-    }
-    return String(owner);
-  };
-
 
   const hasActiveFilters = Boolean(selectedStatusFilter !== "all" ||
     selectedListingTypeFilter !== "all" ||
@@ -351,7 +334,7 @@ export default function PropertyManager({
           <div style={{ overflowX: "auto" }}>
             <table>
               <thead>
-                <tr>
+                <tr className="whitespace-nowrap">
                   <th style={{ width: 42, textAlign: "center" }}>
                     <input
                       type="checkbox"
@@ -458,11 +441,11 @@ export default function PropertyManager({
                         </td>
 
                         <td style={{ fontSize: 13, color: "var(--ink-2)" }}>
-                          {getOwnerLabel(item.userId || item.ownerId)}
+                          <ListingOwnerCell owner={item.userId || item.ownerId} />
                         </td>
 
                         <td style={{ fontSize: 13, color: "var(--ink-2)" }}>
-                          {getLocationName(item.location)}
+                          <ListingLocationCell location={item.location} />
                         </td>
 
                         <td>

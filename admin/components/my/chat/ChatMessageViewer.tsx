@@ -86,8 +86,11 @@ export default function ChatMessageViewer({
                   ring
                 />
                 <div>
-                  <div className="text-xs font-bold text-[var(--ink)]">
-                    {getParticipantName(participant1)}
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
+                    <span>{getParticipantName(participant1)}</span>
+                    {participant1?.isDeleted && (
+                      <Chip tone="rose">Deleted</Chip>
+                    )}
                   </div>
                   <div className="text-[10px] text-[var(--ink-3)] font-mono">{participant1?.email || "User A"}</div>
                 </div>
@@ -104,8 +107,11 @@ export default function ChatMessageViewer({
                   ring
                 />
                 <div>
-                  <div className="text-xs font-bold text-[var(--ink)]">
-                    {getParticipantName(participant2)}
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
+                    <span>{getParticipantName(participant2)}</span>
+                    {participant2?.isDeleted && (
+                      <Chip tone="rose">Deleted</Chip>
+                    )}
                   </div>
                   <div className="text-[10px] text-[var(--ink-3)] font-mono">{participant2?.email || "User B"}</div>
                 </div>

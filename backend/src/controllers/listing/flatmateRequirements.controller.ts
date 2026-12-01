@@ -359,7 +359,7 @@ export const getMyFlatmateRequirements = async (req: Request, res: Response): Pr
       ];
     }
 
-    const [items, total] = await Promise.all([
+    const [rawItems, total] = await Promise.all([
       populateFlatmateRequirementFields(
         FlatmateRequirement.find(filter)
           .sort({ [sortBy]: order })
@@ -369,6 +369,7 @@ export const getMyFlatmateRequirements = async (req: Request, res: Response): Pr
       FlatmateRequirement.countDocuments(filter),
     ]);
 
+    const items = await enrichUserProfilesForListings(rawItems);
     const totalPages = Math.ceil(total / limit);
 
     return sendSuccess(res, 'User flatmate requirements fetched successfully', {
@@ -986,7 +987,7 @@ export const getAdminFlatmateRequirements = async (req: Request, res: Response):
       ];
     }
 
-    const [items, total] = await Promise.all([
+    const [rawItems, total] = await Promise.all([
       populateFlatmateRequirementFields(
         FlatmateRequirement.find(filter)
           .sort({ [sortBy]: order })
@@ -996,6 +997,7 @@ export const getAdminFlatmateRequirements = async (req: Request, res: Response):
       FlatmateRequirement.countDocuments(filter),
     ]);
 
+    const items = await enrichUserProfilesForListings(rawItems);
     const totalPages = Math.ceil(total / limit);
 
     return sendSuccess(res, 'Admin flatmate requirements fetched successfully', {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { Types } from 'mongoose';
 import { propertyDetailsSchema } from './property.validation';
-import { validateDescriptionContact } from '../../utils/contactFilter';
+import { validateDescriptionContact, getDescriptionPlainTextLength } from '../../utils/contactFilter';
 
 const objectIdString = z
   .string()
@@ -23,6 +23,12 @@ export const createFlatmateRequirementSchema = z.object({
         .string()
         .trim()
         .optional()
+        .refine(
+          (val) => !val || getDescriptionPlainTextLength(val) <= 300,
+          {
+            message: 'Flatmate requirement description cannot exceed 300 characters',
+          }
+        )
         .refine(
           (val) => !val || !validateDescriptionContact(val).hasContact,
           (val) => ({
@@ -145,6 +151,12 @@ export const updateFlatmateRequirementSchema = z.object({
         .string()
         .trim()
         .optional()
+        .refine(
+          (val) => !val || getDescriptionPlainTextLength(val) <= 300,
+          {
+            message: 'Flatmate requirement description cannot exceed 300 characters',
+          }
+        )
         .refine(
           (val) => !val || !validateDescriptionContact(val).hasContact,
           (val) => ({

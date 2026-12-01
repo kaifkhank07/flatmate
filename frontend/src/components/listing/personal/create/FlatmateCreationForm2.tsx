@@ -35,7 +35,7 @@ import {
 } from "@/lib/apiServices";
 import { ViewReveal } from "@/components/animation";
 import RichTextEditor, { isRichTextEmpty } from "@/components/listing/shared/RichTextEditor";
-import { validateDescriptionContact } from "@/utils/contactFilter";
+import { validateDescriptionContact, getDescriptionPlainTextLength } from "@/utils/contactFilter";
 
 interface FlatmateCreationFormProps {
   onBack: () => void;
@@ -342,6 +342,8 @@ export default function FlatmateCreationForm2({
 
     if (isRichTextEmpty(description)) {
       errors.description = "Please enter a description.";
+    } else if (getDescriptionPlainTextLength(description) > 300) {
+      errors.description = "Description cannot exceed 300 characters.";
     } else {
       const contactCheck = validateDescriptionContact(description);
       if (contactCheck.hasContact) {
@@ -968,6 +970,7 @@ export default function FlatmateCreationForm2({
                       setDescription(val);
                       clearFieldError("description");
                     }}
+                    maxLength={300}
                     placeholder="e.g. I am looking for a flatmate."
                     restrictContactInfo={true}
                   />

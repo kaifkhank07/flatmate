@@ -28,7 +28,7 @@ export const normalizeParticipants = (
  */
 export const getParticipantSummary = async (userId: Types.ObjectId | string) => {
   const userObj = new Types.ObjectId(userId.toString());
-  const user = await User.findById(userObj).select('email mobile userType accountStatus profileVerified verificationStatus');
+  const user = await User.findById(userObj).select('email mobile userType accountStatus isDeleted profileVerified verificationStatus');
   if (!user) return null;
 
   const profile = await UserProfile.findOne({ userId: userObj })
@@ -47,6 +47,7 @@ export const getParticipantSummary = async (userId: Types.ObjectId | string) => 
     email: user.email,
     mobile: user.mobile,
     accountStatus: user.accountStatus,
+    isDeleted: Boolean(user.isDeleted),
     profileVerified: user.profileVerified,
     verificationStatus: user.verificationStatus,
     firstName: profile?.firstName || '',
@@ -71,8 +72,11 @@ export const getOrCreateConversation = async (
     throw new Error('You cannot start a conversation with yourself');
   }
 
-  const receiver = await User.findById(receiverObj);
-  if (!receiver || receiver.isDeleted) {
+  const [sender, receiver] = await Promise.all([
+    User.findById(userObj).select('isDeleted'),
+    User.findById(receiverObj).select('isDeleted'),
+  ]);
+  if (!sender || sender.isDeleted || !receiver || receiver.isDeleted) {
     throw new Error('User not found or account deactivated');
   }
 
@@ -124,6 +128,10 @@ export const getOrCreateConversation = async (
         throw createError;
       }
     }
+  } else if (!conversation.isActive) {
+    // Reactivate existing conversation if both users are active
+    conversation.isActive = true;
+    await conversation.save();
   }
 
   // Format response with participant summaries
@@ -156,6 +164,37 @@ export const getOrCreateConversation = async (
 };
 
 /**
+ * Helper to ensure neither participant is soft-deleted and auto-reactivate if both are active.
+ */
+const ensureConversationParticipantsActive = async (
+  conversation: IChatConversation
+): Promise<void> => {
+  const nonDeletedCount = await User.countDocuments({
+    _id: { $in: conversation.participants },
+    isDeleted: false,
+  });
+
+  if (nonDeletedCount < 2) {
+    throw new Error('Conversation not found');
+  }
+
+  if (!conversation.isActive) {
+    const activeCount = await User.countDocuments({
+      _id: { $in: conversation.participants },
+      isDeleted: false,
+      accountStatus: { $ne: 'inactive' },
+    });
+
+    if (activeCount === 2) {
+      conversation.isActive = true;
+      await conversation.save();
+    } else {
+      throw new Error('Conversation not found or participant deactivated');
+    }
+  }
+};
+
+/**
  * Get paginated list of conversations for authenticated user
  */
 export const getUserConversations = async (
@@ -167,8 +206,41 @@ export const getUserConversations = async (
   const userObj = new Types.ObjectId(userId.toString());
   const skip = (page - 1) * limit;
 
-  const query: any = {
+  // Exclude conversations where the co-participant is soft-deleted (or missing)
+  const userActiveConvs = await ChatConversation.find({
     participants: userObj,
+    isActive: true,
+  })
+    .select('participants')
+    .lean();
+
+  const otherIds: Types.ObjectId[] = [];
+  for (const conv of userActiveConvs) {
+    const otherId = conv.participants.find((p) => !p.equals(userObj));
+    if (otherId) otherIds.push(otherId);
+  }
+
+  const excludedParticipantIds: Types.ObjectId[] = [];
+  if (otherIds.length > 0) {
+    const nonDeletedOthers = await User.find({
+      _id: { $in: otherIds },
+      isDeleted: false,
+    })
+      .select('_id')
+      .lean();
+    const nonDeletedSet = new Set(nonDeletedOthers.map((u) => u._id.toString()));
+    for (const oid of otherIds) {
+      if (!nonDeletedSet.has(oid.toString())) {
+        excludedParticipantIds.push(oid);
+      }
+    }
+  }
+
+  const query: any = {
+    participants:
+      excludedParticipantIds.length > 0
+        ? { $all: [userObj], $nin: excludedParticipantIds }
+        : userObj,
     isActive: true,
   };
 
@@ -286,7 +358,7 @@ export const getConversationById = async (
     select: 'senderId receiverId type text attachment property flatmate status isDeleted createdAt',
   });
 
-  if (!conversation || !conversation.isActive) {
+  if (!conversation) {
     throw new Error('Conversation not found');
   }
 
@@ -294,6 +366,8 @@ export const getConversationById = async (
   if (!isParticipant) {
     throw new Error('Unauthorized to view this conversation');
   }
+
+  await ensureConversationParticipantsActive(conversation);
 
   const participantSummaries = await Promise.all(
     conversation.participants.map((pId) => getParticipantSummary(pId))
@@ -350,7 +424,7 @@ export const verifyConversationParticipant = async (
   const userObj = new Types.ObjectId(userId.toString());
 
   const conversation = await ChatConversation.findById(convObj);
-  if (!conversation || !conversation.isActive) {
+  if (!conversation) {
     throw new Error('Conversation not found');
   }
 
@@ -358,6 +432,8 @@ export const verifyConversationParticipant = async (
   if (!isParticipant) {
     throw new Error('Unauthorized access to conversation');
   }
+
+  await ensureConversationParticipantsActive(conversation);
 
   return conversation;
 };

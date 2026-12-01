@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Types } from 'mongoose';
-import { validateDescriptionContact } from '../../utils/contactFilter';
+import { validateDescriptionContact, getDescriptionPlainTextLength } from '../../utils/contactFilter';
 
 const objectIdString = z
   .string()
@@ -113,6 +113,12 @@ export const createPropertySchema = z.object({
       .string({ required_error: 'Description is required' })
       .trim()
       .min(1, 'Description is required')
+      .refine(
+        (val) => getDescriptionPlainTextLength(val) <= 500,
+        {
+          message: 'Property description cannot exceed 500 characters',
+        }
+      )
       .refine(
         (val) => !validateDescriptionContact(val).hasContact,
         (val) => ({

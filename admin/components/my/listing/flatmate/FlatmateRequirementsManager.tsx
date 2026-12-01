@@ -22,6 +22,7 @@ import Pagination from "../../ui/Pagination";
 import FlatmateRequirementStatusChangeDialog from "./FlatmateRequirementStatusChangeDialog";
 import FlatmateRequirementBulkStatusDialog from "./FlatmateRequirementBulkStatusDialog";
 import DeleteFlatmateRequirementDialog from "./DeleteFlatmateRequirementDialog";
+import { ListingOwnerCell, ListingLocationCell } from "../shared/ListingTableCells";
 
 const LIMIT = 10;
 
@@ -235,26 +236,6 @@ export default function FlatmateRequirementsManager({
     return null;
   };
 
-  const getLocationName = (loc: any): string => {
-    if (!loc) return "Unknown Location";
-    if (typeof loc === "string") return loc;
-    if (typeof loc === "object" && (loc.name || loc.formattedAddress)) {
-      return loc.name || loc.formattedAddress;
-    }
-    return "Unknown Location";
-  };
-
-  const getUserLabel = (user: any): string => {
-    if (!user) return "Unknown User";
-    if (typeof user === "string") return `ID: ${user.slice(-6)}`;
-    if (typeof user === "object") {
-      if (user.email) return user.email;
-      if (user.mobile) return user.mobile;
-      if (user._id) return `ID: ${user._id.slice(-6)}`;
-    }
-    return "Unknown User";
-  };
-
   const hasActiveFilters = Boolean(
     selectedStatusFilter !== "all" ||
     selectedPostTypeFilter !== "all" ||
@@ -398,7 +379,7 @@ export default function FlatmateRequirementsManager({
           <div style={{ overflowX: "auto" }}>
             <table>
               <thead>
-                <tr>
+                <tr className="whitespace-nowrap">
                   <th style={{ width: 42, textAlign: "center" }}>
                     <input
                       type="checkbox"
@@ -414,8 +395,8 @@ export default function FlatmateRequirementsManager({
                   {/* <th>Post Type</th>
                   <th>Sub Type</th> */}
                   <th>Looking For</th>
-                  <th>Rent</th>
-                  <th>Occupation</th>
+                  <th>Monthly Rent</th>
+                  {/* <th>Occupation</th> */}
                   <th>Available From</th>
                   <th>Status</th>
                   <th>Created Date</th>
@@ -425,13 +406,13 @@ export default function FlatmateRequirementsManager({
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={11} style={{ textAlign: "center", padding: 34, color: "var(--ink-4)" }}>
+                    <td colSpan={10} style={{ textAlign: "center", padding: 34, color: "var(--ink-4)" }}>
                       Loading flatmate requirements…
                     </td>
                   </tr>
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={11} style={{ textAlign: "center", padding: 34, color: "var(--ink-4)" }}>
+                    <td colSpan={10} style={{ textAlign: "center", padding: 34, color: "var(--ink-4)" }}>
                       No flatmate requirements found matching parameters.
                     </td>
                   </tr>
@@ -519,11 +500,11 @@ export default function FlatmateRequirementsManager({
                         </td>
 
                         <td style={{ fontSize: 13, color: "var(--ink-2)" }}>
-                          {getUserLabel(item.userId)}
+                          <ListingOwnerCell owner={item.userId} />
                         </td>
 
                         <td style={{ fontSize: 13, color: "var(--ink-2)" }}>
-                          {getLocationName(item.location)}
+                          <ListingLocationCell location={item.location} />
                         </td>
 
                         {/* <td>
@@ -550,9 +531,9 @@ export default function FlatmateRequirementsManager({
                           </div>
                         </td>
 
-                        <td style={{ fontSize: 13, color: "var(--ink-2)" }}>
+                        {/* <td style={{ fontSize: 13, color: "var(--ink-2)" }}>
                           {(item.occupationPreference || "any").replace(/_/g, " ").toUpperCase()}
-                        </td>
+                        </td> */}
 
                         <td style={{ fontSize: 13, color: "var(--ink-3)" }}>
                           {item.availableFrom ? new Date(item.availableFrom).toLocaleDateString() : (item as any).moveInDate ? new Date((item as any).moveInDate).toLocaleDateString() : "N/A"}

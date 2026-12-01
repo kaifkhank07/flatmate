@@ -50,17 +50,39 @@ export const addRecentlyViewed = async (req: Request, res: Response): Promise<Re
     }
 
     const targetModel = getTargetModelName(targetType);
+    const targetObjId = new Types.ObjectId(targetId.toString());
+    const userObjId = new Types.ObjectId(userId.toString());
 
-    // Upsert ensures a single entry per (user, targetId)
-    const viewed = await RecentlyViewed.findOneAndUpdate(
-      { userId, targetId },
-      { $set: { viewedAt: new Date(), targetType, targetModel } },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
+    // Filter matching compound unique index: { userId: 1, targetType: 1, targetId: 1 }
+    const filter = {
+      userId: userObjId,
+      targetType,
+      targetId: targetObjId,
+    };
+
+    let viewed;
+    try {
+      viewed = await RecentlyViewed.findOneAndUpdate(
+        filter,
+        { $set: { viewedAt: new Date(), targetModel } },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+    } catch (upsertError: any) {
+      // Gracefully handle concurrent upsert race conditions (MongoDB E11000 duplicate key error)
+      if (upsertError.code === 11000) {
+        viewed = await RecentlyViewed.findOneAndUpdate(
+          filter,
+          { $set: { viewedAt: new Date(), targetModel } },
+          { new: true }
+        );
+      } else {
+        throw upsertError;
+      }
+    }
 
     // Increment viewsCount if target is property
     if (targetType === 'property') {
-      await Property.findByIdAndUpdate(targetId, { $inc: { viewsCount: 1 } });
+      await Property.findByIdAndUpdate(targetObjId, { $inc: { viewsCount: 1 } });
     }
 
     logger.info(`User ${userId} viewed ${targetType} ${targetId}`);

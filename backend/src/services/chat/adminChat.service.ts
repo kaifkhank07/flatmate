@@ -15,9 +15,8 @@ export const getAdminConversations = async (
 ) => {
   const skip = (page - 1) * limit;
 
-  const query: any = {
-    isActive: true,
-  };
+  // Admin monitoring includes all conversations, including archived ones from soft-deleted users
+  const query: any = {};
 
   const validUser1 = user1Id && Types.ObjectId.isValid(user1Id) ? new Types.ObjectId(user1Id) : null;
   const validUser2 = user2Id && Types.ObjectId.isValid(user2Id) ? new Types.ObjectId(user2Id) : null;
@@ -120,7 +119,7 @@ export const getAdminConversationById = async (conversationId: Types.ObjectId | 
     select: 'senderId receiverId type text attachment property flatmate status isDeleted createdAt',
   });
 
-  if (!conversation || !conversation.isActive) {
+  if (!conversation) {
     throw new Error('Conversation not found');
   }
 
@@ -153,7 +152,7 @@ export const getAdminConversationMessages = async (
   const convObj = new Types.ObjectId(conversationId.toString());
 
   const conversation = await ChatConversation.findById(convObj);
-  if (!conversation || !conversation.isActive) {
+  if (!conversation) {
     throw new Error('Conversation not found');
   }
 

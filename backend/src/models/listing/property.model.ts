@@ -1,4 +1,5 @@
 import { Schema, model, Document, Types } from 'mongoose';
+import { getDescriptionPlainTextLength } from '../../utils/contactFilter';
 
 export type PropertyType =
   | 'flat_apartment'
@@ -156,6 +157,10 @@ const propertySchema = new Schema<IProperty>(
       type: String,
       required: [true, 'Description is required'],
       trim: true,
+      validate: {
+        validator: (val: string) => !val || getDescriptionPlainTextLength(val) <= 500,
+        message: 'Property description cannot exceed 500 characters',
+      },
     },
 
     propertyType: {

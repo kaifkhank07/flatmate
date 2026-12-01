@@ -54,6 +54,22 @@ export const emitToUser = (userId: string | Types.ObjectId, event: string, data:
   }
 };
 
+export const disconnectUserSockets = (userId: string | Types.ObjectId) => {
+  if (!globalIo) return;
+  const userIdStr = userId.toString();
+  const socketSet = onlineUserSockets.get(userIdStr);
+  if (socketSet && socketSet.size > 0) {
+    Array.from(socketSet).forEach((sockId) => {
+      const sock = globalIo!.sockets.sockets.get(sockId);
+      if (sock) {
+        sock.disconnect(true);
+      }
+    });
+    onlineUserSockets.delete(userIdStr);
+    globalIo.emit('user_offline', { userId: userIdStr });
+  }
+};
+
 /**
  * Socket Authentication Middleware
  */

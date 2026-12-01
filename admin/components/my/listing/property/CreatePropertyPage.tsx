@@ -10,9 +10,7 @@ import {
   fetchPropertyAmenities,
   savePlaceLocationApi,
   uploadImageApi,
-  uploadVideoApi,
   deleteImageApi,
-  deleteVideoApi,
   createPropertyApi,
   UserItem,
   PropertyAmenityItem,
@@ -22,9 +20,20 @@ import {
   ListingStatus,
 } from "@/lib/api";
 import { searchFrontendGooglePlaces, getFrontendPlaceDetails } from "@/lib/googlePlaces";
+import { getDescriptionPlainTextLength, validateDescriptionContact } from "@/lib/contactFilter";
 import Icon from "@/components/icons";
 import { Card, PageHead } from "@/components/ui";
 import { ArrowLeft, Plus } from "lucide-react";
+import ListingRichTextEditor, { isRichTextEmpty } from "../shared/ListingRichTextEditor";
+import AdminAmenitySelector from "../shared/AdminAmenitySelector";
+
+const SUPPORTED_POSTED_BY = ["owner", "flatmate", "agent", "builder"] as const;
+const normalizePostedBy = (userType?: string): PropertyFormData["postedBy"] => {
+  if (userType && (SUPPORTED_POSTED_BY as readonly string[]).includes(userType)) {
+    return userType as PropertyFormData["postedBy"];
+  }
+  return "owner";
+};
 
 interface MediaItemState {
   id: string;
@@ -40,9 +49,9 @@ interface PropertyFormData {
   title: string;
   description: string;
   propertyType:
-    | "flat_apartment"
-    | "house"
-    | "villa";
+  | "flat_apartment"
+  | "house"
+  | "villa";
   floor?: number | "";
   totalFloors?: number | "";
   facing?: string;
@@ -111,7 +120,15 @@ export default function CreatePropertyPage({
   const [userOptions, setUserOptions] = useState<UserItem[]>([]);
   const [, setLoadingUsers] = useState(false);
   const [isOwnerDropdownOpen, setIsOwnerDropdownOpen] = useState(false);
+  const [selectedUserType, setSelectedUserType] = useState<string>("");
   const ownerDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Enforce brokerage: false automatically when selected user is an owner
+  useEffect(() => {
+    if (selectedUserType === "owner" && formData.brokerage) {
+      setFormData((prev) => ({ ...prev, brokerage: false }));
+    }
+  }, [selectedUserType, formData.brokerage]);
 
   // Frontend Google Location State
   const [locationSearchTerm, setLocationSearchTerm] = useState("");
@@ -127,7 +144,6 @@ export default function CreatePropertyPage({
 
   // Media State (With local preview object URLs)
   const [imageItems, setImageItems] = useState<MediaItemState[]>([]);
-  const [videoItems, setVideoItems] = useState<MediaItemState[]>([]);
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -242,32 +258,6 @@ export default function CreatePropertyPage({
     });
   };
 
-  // Video Selection Handler (Local state only - no S3 upload yet)
-  const handleAddVideoFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    const newMediaItems: MediaItemState[] = Array.from(files).map((file) => ({
-      id: `vid-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-      file,
-      previewUrl: URL.createObjectURL(file),
-      uploading: false,
-    }));
-
-    setVideoItems((prev) => [...prev, ...newMediaItems]);
-    e.target.value = "";
-  };
-
-  const handleRemoveVideoItem = (id: string) => {
-    setVideoItems((prev) => {
-      const itemToRemove = prev.find((item) => item.id === id);
-      if (itemToRemove && itemToRemove.previewUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(itemToRemove.previewUrl);
-      }
-      return prev.filter((item) => item.id !== id);
-    });
-  };
-
   // Toggle Amenity Selection
   const toggleAmenity = (amenityId: string) => {
     setFormData((prev) => {
@@ -285,24 +275,9 @@ export default function CreatePropertyPage({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    let resolvedOwnerId = formData.userId;
-    if (!resolvedOwnerId && userSearchTerm.trim() && userOptions.length > 0) {
-      const match =
-        userOptions.find(
-          (u) =>
-            u.email?.toLowerCase() === userSearchTerm.trim().toLowerCase() ||
-            u.mobile === userSearchTerm.trim() ||
-            u._id === userSearchTerm.trim()
-        ) || userOptions[0];
-      if (match) {
-        resolvedOwnerId = match._id;
-        setFormData((prev) => ({ ...prev, userId: match._id }));
-        setUserSearchTerm(match.email || match.mobile || match._id);
-      }
-    }
-
+    const resolvedOwnerId = formData.userId;
     if (!resolvedOwnerId) {
-      toast("Please select a valid property owner user.");
+      toast("Please select a valid user from the search results.");
       return;
     }
 
@@ -311,8 +286,24 @@ export default function CreatePropertyPage({
       return;
     }
 
-    if (!formData.description.trim()) {
+    if (isRichTextEmpty(formData.description)) {
       toast("Please enter a property description.");
+      return;
+    }
+
+    if (getDescriptionPlainTextLength(formData.description) > 500) {
+      toast("Property description cannot exceed 500 characters.");
+      return;
+    }
+
+    const contactCheck = validateDescriptionContact(formData.description);
+    if (contactCheck.hasContact) {
+      toast(contactCheck.message || "Contact details are not allowed in the listing description.");
+      return;
+    }
+
+    if (!formData.bedrooms) {
+      toast("Please select Bedrooms / BHK.");
       return;
     }
 
@@ -345,14 +336,10 @@ export default function CreatePropertyPage({
 
     setSubmitting(true);
     const createdImageIds: string[] = [];
-    const createdVideoIds: string[] = [];
 
     const cleanupUploadedMedia = async () => {
       if (createdImageIds.length > 0) {
         await Promise.all(createdImageIds.map((id) => deleteImageApi(id))).catch(() => { });
-      }
-      if (createdVideoIds.length > 0) {
-        await Promise.all(createdVideoIds.map((id) => deleteVideoApi(id))).catch(() => { });
       }
     };
 
@@ -376,26 +363,7 @@ export default function CreatePropertyPage({
         }
       }
 
-      // Step 2: Upload Video files
-      if (videoItems.length > 0) {
-        toast("Uploading walkthrough videos…");
-        for (const vidItem of videoItems) {
-          if (vidItem.file) {
-            const res = await uploadVideoApi(vidItem.file, "property", "video");
-            if (!res.success || !res.data?._id) {
-              await cleanupUploadedMedia();
-              setSubmitting(false);
-              toast(`Failed to upload video "${vidItem.file.name}": ${res.message || "Upload error"}`);
-              return;
-            }
-            createdVideoIds.push(res.data._id);
-          } else if (vidItem.mediaObject?._id) {
-            createdVideoIds.push(vidItem.mediaObject._id);
-          }
-        }
-      }
-
-      // Step 3: Save selected Google Place Location
+      // Step 2: Save selected Google Place Location
       toast("Saving location…");
       const locRes = await savePlaceLocationApi(selectedGooglePlace);
       if (!locRes.success || !locRes.data?._id) {
@@ -426,7 +394,7 @@ export default function CreatePropertyPage({
               ...(formData.bedrooms ? { bedrooms: formData.bedrooms } : {}),
             }
             : undefined,
-        brokerage: formData.brokerage,
+        brokerage: selectedUserType === "owner" ? false : formData.brokerage,
         postedBy: formData.postedBy,
         location: resolvedLocationId,
         rent: Number(formData.rentAmount),
@@ -442,7 +410,7 @@ export default function CreatePropertyPage({
         area: Number(formData.areaValue),
         amenities: formData.amenities,
         images: createdImageIds,
-        videos: createdVideoIds,
+        videos: [],
         status: formData.status,
         ...(formData.status === "rejected" && formData.rejectionReason
           ? { rejectionReason: formData.rejectionReason.trim() }
@@ -481,7 +449,7 @@ export default function CreatePropertyPage({
               type="submit"
               form="create-property-form"
               className="btn btn-brand sm"
-              disabled={submitting || imageItems.some((img) => img.uploading) || videoItems.some((vid) => vid.uploading)}
+              disabled={submitting || imageItems.some((img) => img.uploading)}
             >
               <Plus size={13} />
               {submitting ? "Creating Property…" : "Create Property"}
@@ -496,62 +464,106 @@ export default function CreatePropertyPage({
             {/* Section 1: User / Owner Selection */}
             <div className="space-y-3">
               <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider">
-                1. Owner Identification & Administrative Linking
+                1. Owner Identification & Linking
               </h4>
 
-              <div className="relative" ref={ownerDropdownRef}>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Property Owner User <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
-                  placeholder="Search owner by email, phone, or User ID…"
-                  value={userSearchTerm}
-                  onChange={(e) => {
-                    setUserSearchTerm(e.target.value);
-                    setIsOwnerDropdownOpen(true);
-                  }}
-                  onFocus={() => setIsOwnerDropdownOpen(true)}
-                  required
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                <div className="relative sm:col-span-2" ref={ownerDropdownRef}>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Search User <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
+                    placeholder="Search user by name, email, or mobile number…"
+                    value={userSearchTerm}
+                    onChange={(e) => {
+                      setUserSearchTerm(e.target.value);
+                      setFormData((prev) => ({ ...prev, userId: "" }));
+                      setSelectedUserType("");
+                      setIsOwnerDropdownOpen(true);
+                    }}
+                    onFocus={() => setIsOwnerDropdownOpen(true)}
+                    required
+                  />
 
-                {isOwnerDropdownOpen && userOptions.length > 0 && (
-                  <div className="absolute z-20 w-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100">
-                    {userOptions.map((user) => (
-                      <div
-                        key={user._id}
-                        className="px-3.5 py-2.5 hover:bg-amber-50 cursor-pointer flex items-center justify-between transition-colors"
-                        onClick={() => {
-                          setFormData({ ...formData, userId: user._id });
-                          setUserSearchTerm(user.email || user.mobile || user._id);
-                          setIsOwnerDropdownOpen(false);
-                        }}
-                      >
-                        <div className="min-w-0">
-                          <span className="block text-sm font-semibold text-slate-900 truncate">
-                            {[user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || user.mobile || user._id}
-                          </span>
-                          <span className="block text-xs text-slate-500 font-mono">
-                            {user.email ? `${user.email} • ` : ""}
-                            {user.mobile ? `${user.mobile} • ` : ""}
-                            ID: {user._id.slice(-6)}
-                          </span>
-                        </div>
-                        {formData.userId === user._id && (
-                          <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">Selected</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  {isOwnerDropdownOpen && userOptions.length > 0 && (
+                    <div className="absolute z-20 w-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100">
+                      {userOptions.map((user) => {
+                        const displayName =
+                          [user.firstName, user.lastName].filter(Boolean).join(" ") || "Unnamed User";
+                        const contactDetails = [user.email, user.mobile].filter(Boolean).join(" • ");
+                        return (
+                          <div
+                            key={user._id}
+                            className="px-3.5 py-2.5 hover:bg-amber-50 cursor-pointer flex items-center justify-between transition-colors gap-2"
+                            onClick={() => {
+                              const nextUserType = normalizePostedBy(user.userType);
+                              setSelectedUserType(nextUserType);
+                              setFormData((prev) => ({
+                                ...prev,
+                                userId: user._id,
+                                postedBy: nextUserType,
+                                brokerage: nextUserType === "owner" ? false : prev.brokerage,
+                              }));
+                              setUserSearchTerm(
+                                [user.firstName, user.lastName].filter(Boolean).join(" ") ||
+                                user.email ||
+                                user.mobile ||
+                                ""
+                              );
+                              setIsOwnerDropdownOpen(false);
+                            }}
+                          >
+                            <div className="min-w-0">
+                              <span className="block text-sm font-semibold text-slate-900 truncate">
+                                {displayName}
+                              </span>
+                              <span className="block text-xs text-slate-500 truncate">
+                                {contactDetails || "No email or mobile"}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              {user.userType && (
+                                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md bg-slate-100 text-slate-600">
+                                  {user.userType}
+                                </span>
+                              )}
+                              {formData.userId === user._id && (
+                                <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">
+                                  Selected
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Posted By (Auto)
+                  </label>
+                  <select
+                    className="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-700 font-medium cursor-not-allowed"
+                    value={formData.postedBy}
+                    disabled
+                  >
+                    <option value="owner">Owner</option>
+                    <option value="flatmate">Flatmate</option>
+                    <option value="agent">Agent</option>
+                    <option value="builder">Builder</option>
+                  </select>
+                </div>
               </div>
             </div>
 
-            {/* Section 2: Location Autocomplete */}
+            {/* Section 2: Basic Overview (Location & Title) */}
             <div className="space-y-3 pt-2 border-t border-slate-100">
               <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider">
-                2. Location Information (Google Places Integration)
+                2. Basic Overview
               </h4>
 
               {selectedGooglePlace ? (
@@ -628,17 +640,11 @@ export default function CreatePropertyPage({
                   )}
                 </div>
               )}
-            </div>
 
-            {/* Section 3: Basic Listing Overview */}
-            <div className="space-y-3 pt-2 border-t border-slate-100">
-              <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider">
-                3. Listing Details & Classification
-              </h4>
-
+              {/* Title */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Property Title <span className="text-rose-500">*</span>
+                  Title <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -649,22 +655,16 @@ export default function CreatePropertyPage({
                   required
                 />
               </div>
+            </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                  Description <span className="text-rose-500">*</span>
-                </label>
-                <textarea
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all"
-                  rows={3}
-                  placeholder="Detailed description of the property, society amenities, rules, and nearby facilities…"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  required
-                />
-              </div>
+            {/* Section 3: Property Details */}
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider">
+                3. Property Details
+              </h4>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {/* 1. Property Type */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Property Type <span className="text-rose-500">*</span>
@@ -680,41 +680,10 @@ export default function CreatePropertyPage({
                   </select>
                 </div>
 
+                {/* 2. Area (sqft) */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Posted By
-                  </label>
-                  <select
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
-                    value={formData.postedBy}
-                    onChange={(e) => setFormData({ ...formData, postedBy: e.target.value as any })}
-                  >
-                    <option value="owner">Owner</option>
-                    <option value="flatmate">Flatmate</option>
-                    <option value="agent">Agent</option>
-                    <option value="builder">Builder</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Brokerage Applicable
-                  </label>
-                  <select
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
-                    value={formData.brokerage ? "yes" : "no"}
-                    onChange={(e) => setFormData({ ...formData, brokerage: e.target.value === "yes" })}
-                  >
-                    <option value="no">No (Zero Brokerage)</option>
-                    <option value="yes">Yes (Brokerage Applicable)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Area (sq. ft)
+                    Area (sqft)
                   </label>
                   <input
                     type="number"
@@ -726,9 +695,10 @@ export default function CreatePropertyPage({
                   />
                 </div>
 
+                {/* 3. Furnishing Status */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Furnishing <span className="text-rose-500">*</span>
+                    Furnishing Status
                   </label>
                   <select
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
@@ -741,6 +711,7 @@ export default function CreatePropertyPage({
                   </select>
                 </div>
 
+                {/* 4. Parking Facility */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Parking Facility
@@ -754,100 +725,97 @@ export default function CreatePropertyPage({
                     <option value="no">No</option>
                   </select>
                 </div>
-              </div>
 
-              {/* Property Configuration */}
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
-                  Configuration Details (Optional)
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                      Bedrooms / BHK
-                    </label>
-                    <select
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-amber-500 font-medium"
-                      value={formData.bedrooms || ""}
-                      onChange={(e) => setFormData({ ...formData, bedrooms: e.target.value })}
-                    >
-                      <option value="">Select BHK</option>
-                      <option value="1_rk">1 RK</option>
-                      <option value="1_bhk">1 BHK</option>
-                      <option value="2_bhk">2 BHK</option>
-                      <option value="3_bhk">3 BHK</option>
-                      <option value="4_bhk">4 BHK</option>
-                      <option value="5_bhk">5 BHK</option>
-                      <option value="5_plus_bhk">5+ BHK</option>
-                    </select>
-                  </div>
+                {/* 5. Bedrooms / BHK (Required) */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Bedrooms / BHK <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
+                    value={formData.bedrooms || ""}
+                    onChange={(e) => setFormData({ ...formData, bedrooms: e.target.value })}
+                    required
+                  >
+                    <option value="">Select BHK</option>
+                    <option value="1_rk">1 RK</option>
+                    <option value="1_bhk">1 BHK</option>
+                    <option value="2_bhk">2 BHK</option>
+                    <option value="3_bhk">3 BHK</option>
+                    <option value="4_bhk">4 BHK</option>
+                    <option value="5_bhk">5 BHK</option>
+                    <option value="5_plus_bhk">5+ BHK</option>
+                  </select>
+                </div>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                      Facing
-                    </label>
-                    <select
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-amber-500 font-medium"
-                      value={formData.facing || ""}
-                      onChange={(e) => setFormData({ ...formData, facing: e.target.value })}
-                    >
-                      <option value="">Select Facing</option>
-                      <option value="east">East</option>
-                      <option value="west">West</option>
-                      <option value="north">North</option>
-                      <option value="south">South</option>
-                      <option value="north_east">North-East</option>
-                      <option value="north_west">North-West</option>
-                      <option value="south_east">South-East</option>
-                      <option value="south_west">South-West</option>
-                    </select>
-                  </div>
+                {/* 6. Facing */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Facing
+                  </label>
+                  <select
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
+                    value={formData.facing || ""}
+                    onChange={(e) => setFormData({ ...formData, facing: e.target.value })}
+                  >
+                    <option value="">Select Facing</option>
+                    <option value="east">East</option>
+                    <option value="west">West</option>
+                    <option value="north">North</option>
+                    <option value="south">South</option>
+                    <option value="north_east">North-East</option>
+                    <option value="north_west">North-West</option>
+                    <option value="south_east">South-East</option>
+                    <option value="south_west">South-West</option>
+                  </select>
+                </div>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                      Floor (0=Ground)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-amber-500 font-medium"
-                      placeholder="e.g. 0, 1, 2"
-                      value={formData.floor !== undefined ? formData.floor : ""}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          floor: e.target.value === "" ? "" : Number(e.target.value),
-                        })
-                      }
-                    />
-                  </div>
+                {/* 7. Floor */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Floor
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
+                    placeholder="0 for Ground floor"
+                    value={formData.floor !== undefined ? formData.floor : ""}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        floor: e.target.value === "" ? "" : Number(e.target.value),
+                      })
+                    }
+                  />
+                </div>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                      Total Floors
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:ring-2 focus:ring-amber-500 font-medium"
-                      placeholder="e.g. 10"
-                      value={formData.totalFloors !== undefined ? formData.totalFloors : ""}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          totalFloors: e.target.value === "" ? "" : Number(e.target.value),
-                        })
-                      }
-                    />
-                  </div>
+                {/* 8. Total Floors */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Total Floors
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
+                    placeholder="e.g. 10"
+                    value={formData.totalFloors !== undefined ? formData.totalFloors : ""}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        totalFloors: e.target.value === "" ? "" : Number(e.target.value),
+                      })
+                    }
+                  />
                 </div>
               </div>
             </div>
 
-            {/* Section 4: Rental & Financial Specifications */}
+            {/* Section 4: Rental Specifications */}
             <div className="space-y-3 pt-2 border-t border-slate-100">
               <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider">
-                4. Rental Specifications & Dates
+                4. Rental Specifications
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -880,6 +848,22 @@ export default function CreatePropertyPage({
                   />
                 </div>
 
+                {selectedUserType !== "owner" && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Brokerage Applicable
+                    </label>
+                    <select
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
+                      value={formData.brokerage ? "yes" : "no"}
+                      onChange={(e) => setFormData({ ...formData, brokerage: e.target.value === "yes" })}
+                    >
+                      <option value="no">No (Zero Brokerage)</option>
+                      <option value="yes">Yes (Brokerage Applicable)</option>
+                    </select>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Available From
@@ -891,9 +875,7 @@ export default function CreatePropertyPage({
                     onChange={(e) => setFormData({ ...formData, availableFrom: e.target.value })}
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Maintenance Amount (₹)
@@ -908,26 +890,39 @@ export default function CreatePropertyPage({
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Maintenance Frequency
-                  </label>
-                  <select
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
-                    value={formData.maintenanceFrequency}
-                    onChange={(e) => setFormData({ ...formData, maintenanceFrequency: e.target.value as any })}
-                  >
-                    <option value="included">Included in Rent</option>
-                    <option value="monthly">Monthly</option>
-                    <option value="yearly">Yearly</option>
-                    <option value="one_time">One Time</option>
-                  </select>
-                </div>
+                {(formData.maintenanceAmount > 0) && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                      Maintenance Frequency
+                    </label>
+                    <select
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
+                      value={formData.maintenanceFrequency}
+                      onChange={(e) => setFormData({ ...formData, maintenanceFrequency: e.target.value as any })}
+                    >
+                      <option value="included">Included in Rent</option>
+                      <option value="monthly">Monthly</option>
+                      <option value="yearly">Yearly</option>
+                      <option value="one_time">One Time</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+            </div>
 
+            {/* Section 5: Preferences, Description & Amenities */}
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider">
+                5. Preferences
+              </h4>
+
+              {/* Tenant Preference */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
                     Tenant Preference
                   </label>
+
                   <select
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all font-medium"
                     value={formData.tenantPreference}
@@ -939,53 +934,41 @@ export default function CreatePropertyPage({
                   </select>
                 </div>
               </div>
-            </div>
 
-            {/* Section 5: Amenities */}
-            <div className="space-y-3 pt-2 border-t border-slate-100">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider">
-                  5. Amenities & Features Selection
-                </h4>
-                <span className="text-xs font-semibold text-slate-500">
-                  {formData.amenities.length} selected
-                </span>
+              {/* Description */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                  Description <span className="text-rose-500">*</span>
+                </label>
+                <ListingRichTextEditor
+                  value={formData.description}
+                  onChange={(val) => setFormData((prev) => ({ ...prev, description: val }))}
+                  maxLength={500}
+                  restrictContactInfo={true}
+                  placeholder="Provide Property Highlights, Rules, Nearby Landmarks…"
+                />
               </div>
 
-              {amenityOptions.length === 0 ? (
-                <p className="text-xs text-slate-400">Loading amenities…</p>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
-                  {amenityOptions.map((amenity) => {
-                    const isSelected = formData.amenities.includes(amenity._id);
-                    return (
-                      <div
-                        key={amenity._id}
-                        onClick={() => toggleAmenity(amenity._id)}
-                        className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer border text-xs font-semibold transition-all select-none ${
-                          isSelected
-                            ? "bg-amber-500 text-white border-amber-600 shadow-sm"
-                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => { }}
-                          className="rounded accent-amber-600 pointer-events-none"
-                        />
-                        <span className="truncate">{amenity.name}</span>
-                      </div>
-                    );
-                  })}
+              {/* Amenities */}
+              <div className="space-y-3 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Amenities ({formData.amenities.length})
+                  </label>
                 </div>
-              )}
+
+                <AdminAmenitySelector
+                  amenityOptions={amenityOptions}
+                  selectedAmenities={formData.amenities}
+                  onToggleAmenity={toggleAmenity}
+                />
+              </div>
             </div>
 
-            {/* Section 6: Media Uploads */}
+            {/* Section 6: Media Assets (Photos) */}
             <div className="space-y-4 pt-2 border-t border-slate-100">
               <h4 className="text-xs font-bold text-amber-600 uppercase tracking-wider">
-                6. Media Assets (Photos & Videos)
+                6. Media Assets (Photos)
               </h4>
 
               {/* Photo Uploads */}
@@ -1034,52 +1017,6 @@ export default function CreatePropertyPage({
                   <div className="p-4 border-2 border-dashed border-slate-200 rounded-xl text-center bg-slate-50/50">
                     <p className="text-xs text-slate-400">
                       No photos added. Click &quot;Select Images&quot; above to choose property photos.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {/* Video Uploads */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                    Property Videos ({videoItems.length})
-                  </label>
-                  <label className="cursor-pointer text-xs font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1">
-                    <Icon name="upload" size={13} />
-                    <span>Select Videos</span>
-                    <input
-                      type="file"
-                      accept="video/*"
-                      multiple
-                      className="hidden"
-                      onChange={handleAddVideoFiles}
-                    />
-                  </label>
-                </div>
-
-                {videoItems.length > 0 ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {videoItems.map((vid) => (
-                      <div
-                        key={vid.id}
-                        className="relative group rounded-xl overflow-hidden aspect-video border border-slate-200 bg-slate-900 flex items-center justify-center"
-                      >
-                        <video src={vid.previewUrl} className="w-full h-full object-cover" controls />
-                        <button
-                          type="button"
-                          className="absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 text-white flex items-center justify-center opacity-90 hover:opacity-100 shadow z-10 transition-opacity"
-                          onClick={() => handleRemoveVideoItem(vid.id)}
-                        >
-                          <Icon name="x" size={11} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-3 border-2 border-dashed border-slate-200 rounded-xl text-center bg-slate-50/50">
-                    <p className="text-xs text-slate-400">
-                      Optional: Add walkthrough videos of the property.
                     </p>
                   </div>
                 )}
@@ -1136,7 +1073,7 @@ export default function CreatePropertyPage({
               <button
                 type="submit"
                 className="btn btn-brand sm"
-                disabled={submitting || imageItems.some((img) => img.uploading) || videoItems.some((vid) => vid.uploading)}
+                disabled={submitting || imageItems.some((img) => img.uploading)}
               >
                 {submitting ? "Creating Property…" : "Create Property"}
               </button>

@@ -70,6 +70,7 @@ export default function ChatConversationList({
             const isSelected = selectedConversation?._id === conv._id;
             const p1 = conv.participants[0];
             const p2 = conv.participants[1];
+            const hasDeletedUser = Boolean(p1?.isDeleted || p2?.isDeleted);
             const lastMsg = conv.lastMessage;
 
             return (
@@ -118,11 +119,14 @@ export default function ChatConversationList({
                     </div>
                   </div>
 
-                  {/* Timestamp & Unread Badge */}
+                  {/* Timestamp & Badges */}
                   <div className="flex flex-col items-end flex-shrink-0 gap-1.5">
                     <span className="text-[10.5px] text-[var(--ink-4)] font-mono">
                       {formatTime(conv.lastMessageAt)}
                     </span>
+                    {hasDeletedUser && (
+                      <Chip tone="amber">User Deleted</Chip>
+                    )}
                     {(conv.unreadCount || 0) > 0 && (
                       <Chip tone="rose" dot pulse>
                         {conv.unreadCount} unread
