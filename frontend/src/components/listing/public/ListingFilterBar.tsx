@@ -351,6 +351,21 @@ export default function ListingFilterBar({
     budgetButtonText = `Up to ${formatAmount(maxBudget)}`;
   }
 
+  const budgetPresets: {
+    label: string;
+    mobileLabel: string;
+    min?: number;
+    max?: number;
+  }[] = [
+      { label: "Under ₹10k", mobileLabel: "Under ₹10,000", max: 10000 },
+      { label: "₹10k - ₹20k", mobileLabel: "₹10,000 - ₹20,000", min: 10000, max: 20000 },
+      { label: "₹20k - ₹35k", mobileLabel: "₹20,000 - ₹35,000", min: 20000, max: 35000 },
+      { label: "Above ₹35k", mobileLabel: "Above ₹35,000", min: 35000 },
+    ];
+
+  const isBudgetPresetActive = (presetMin?: number, presetMax?: number) =>
+    minBudget === presetMin && maxBudget === presetMax;
+
   // Budget preset chip click handler
   const handlePresetBudget = (presetMin?: number, presetMax?: number) => {
     setLocalMin(presetMin !== undefined ? String(presetMin) : "");
@@ -729,34 +744,22 @@ export default function ListingFilterBar({
                       Quick Ranges
                     </p>
                     <div className="grid grid-cols-2 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handlePresetBudget(undefined, 10000)}
-                        className="px-2.5 py-1 text-[11px] rounded-md bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-600 transition-colors text-center cursor-pointer border border-gray-100"
-                      >
-                        Under ₹10k
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handlePresetBudget(10000, 20000)}
-                        className="px-2.5 py-1 text-[11px] rounded-md bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-600 transition-colors text-center cursor-pointer border border-gray-100"
-                      >
-                        ₹10k - ₹20k
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handlePresetBudget(20000, 35000)}
-                        className="px-2.5 py-1 text-[11px] rounded-md bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-600 transition-colors text-center cursor-pointer border border-gray-100"
-                      >
-                        ₹20k - ₹35k
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handlePresetBudget(35000, undefined)}
-                        className="px-2.5 py-1 text-[11px] rounded-md bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-600 transition-colors text-center cursor-pointer border border-gray-100"
-                      >
-                        Above ₹35k
-                      </button>
+                      {budgetPresets.map((preset) => {
+                        const active = isBudgetPresetActive(preset.min, preset.max);
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => handlePresetBudget(preset.min, preset.max)}
+                            className={`px-2.5 py-1 text-[11px] rounded-md transition-colors text-center cursor-pointer border ${active
+                              ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
+                              : "bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-600 border-gray-100"
+                              }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -862,34 +865,22 @@ export default function ListingFilterBar({
                         Quick Ranges
                       </p>
                       <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handlePresetBudget(undefined, 10000)}
-                          className="py-2.5 px-3 text-xs rounded-xl bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-700 font-medium border border-gray-100 text-center cursor-pointer transition-colors"
-                        >
-                          Under ₹10,000
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handlePresetBudget(10000, 20000)}
-                          className="py-2.5 px-3 text-xs rounded-xl bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-700 font-medium border border-gray-100 text-center cursor-pointer transition-colors"
-                        >
-                          ₹10,000 - ₹20,000
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handlePresetBudget(20000, 35000)}
-                          className="py-2.5 px-3 text-xs rounded-xl bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-700 font-medium border border-gray-100 text-center cursor-pointer transition-colors"
-                        >
-                          ₹20,000 - ₹35,000
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handlePresetBudget(35000, undefined)}
-                          className="py-2.5 px-3 text-xs rounded-xl bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-700 font-medium border border-gray-100 text-center cursor-pointer transition-colors"
-                        >
-                          Above ₹35,000
-                        </button>
+                        {budgetPresets.map((preset) => {
+                          const active = isBudgetPresetActive(preset.min, preset.max);
+                          return (
+                            <button
+                              key={preset.mobileLabel}
+                              type="button"
+                              onClick={() => handlePresetBudget(preset.min, preset.max)}
+                              className={`py-2.5 px-3 text-xs rounded-xl font-medium border text-center cursor-pointer transition-colors ${active
+                                ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
+                                : "bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-700 border-gray-100"
+                                }`}
+                            >
+                              {preset.mobileLabel}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
