@@ -25,7 +25,7 @@ export const adminNav: NavItem[] = [
   { href: "/admin/blogs-category", label: "Blogs Category", icon: "list", section: "Content Management", mobile: true },
   { href: "/admin/blogs", label: "Blogs", icon: "pen", mobile: true },
   { href: "/admin/faqs", label: "FAQs", icon: "fileText", mobile: true },
-  { href: "/admin/rental-guides", label: "Rental Guides", icon: "fileText", mobile: true },
+  // { href: "/admin/rental-guides", label: "Rental Guides", icon: "fileText", mobile: true },
   { href: "/admin/cities", label: "City", icon: "building2", mobile: true },
   // { href: "/admin/notifications", label: "Notifications", icon: "bell", section: "System", mobile: true },
 ];
@@ -46,7 +46,7 @@ export const superAdminNav: NavItem[] = [
   { href: "/super-admin/blogs-category", label: "Blogs Category", icon: "list", section: "Content Management", mobile: true },
   { href: "/super-admin/blogs", label: "Blogs", icon: "pen", mobile: true },
   { href: "/super-admin/faqs", label: "FAQs", icon: "fileText", mobile: true },
-  { href: "/super-admin/rental-guides", label: "Rental Guides", icon: "fileText", mobile: true },
+  // { href: "/super-admin/rental-guides", label: "Rental Guides", icon: "fileText", mobile: true },
   { href: "/super-admin/cities", label: "City", icon: "building2", mobile: true },
   // { href: "/super-admin/notifications", label: "Notifications", icon: "bell", section: "System", mobile: true },
 ];

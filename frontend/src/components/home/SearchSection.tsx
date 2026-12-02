@@ -145,7 +145,7 @@ export default function SearchSection({
     const searchParams = new URLSearchParams();
 
     if (selectedLocationName) {
-      searchParams.set("city", selectedLocationName);
+      searchParams.set("location", selectedLocationName);
     }
 
     if (selectedCategory && selectedCategory !== "All") {

@@ -16,7 +16,7 @@ function BreadcrumbContent({ city: propCity, title: propTitle, slug: propSlug }:
   const searchParams = useSearchParams();
   const { selectedListing } = useListingStore();
 
-  const urlCity = searchParams?.get("city");
+  const urlCity = searchParams?.get("location") || searchParams?.get("city");
   const routeSlug = (params?.slug as string) || propSlug;
 
   // Resolve dynamic values
@@ -47,7 +47,7 @@ function BreadcrumbContent({ city: propCity, title: propTitle, slug: propSlug }:
     const isCityActive = !routeSlug;
     segments.push({
       label: cityName,
-      href: isCityActive ? undefined : `/listing?city=${encodeURIComponent(cityName)}`,
+      href: isCityActive ? undefined : `/listing?location=${encodeURIComponent(cityName)}`,
     });
   }
 

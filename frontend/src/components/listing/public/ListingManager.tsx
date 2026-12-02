@@ -1,15 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   ListingCategory,
   GenderFilter,
   ListingSortOption,
   FurnishingType,
-  TenantPreference,
   mapUnifiedListingToCard,
-  getCategoryFilters,
 } from "@/types/listing";
 import { useListingStore } from "@/store/useListingStore";
 import ListingFilterBar from "./ListingFilterBar";
@@ -17,6 +15,19 @@ import ListingCard from "@/components/listing/shared/ListingCard";
 import { Loader2 } from "lucide-react";
 import { searchFrontendGooglePlaces, getFrontendPlaceDetails } from "@/lib/googlePlaces";
 import { ViewReveal } from "@/components/animation";
+import {
+  ListingFilterUrlState,
+  parseListingQueryParams,
+  buildListingQueryString,
+  buildStoreFiltersFromUrlState,
+} from "@/lib/listingUrlFilters";
+
+interface SelectedPlaceState {
+  placeId: string;
+  latitude: number;
+  longitude: number;
+  name: string;
+}
 
 export default function ListingManager() {
   const {
@@ -32,12 +43,15 @@ export default function ListingManager() {
 
   const searchParams = useSearchParams();
   const router = useRouter();
-  const cityParam = searchParams.get("city");
-  const categoryParam = searchParams.get("category");
-  const propertyTypeParam = searchParams.get("propertyType") || searchParams.get("listingType");
+  const searchParamsKey = searchParams.toString();
 
-  const [selectedCategory, setSelectedCategory] =
-    useState<ListingCategory>("All");
+  const parsedUrlFilters = useMemo(
+    () => parseListingQueryParams(searchParams),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searchParamsKey]
+  );
+
+  const [selectedCategory, setSelectedCategory] = useState<ListingCategory>("All");
   const [selectedGender, setSelectedGender] = useState<GenderFilter>("All");
   const [selectedTenantPreference, setSelectedTenantPreference] = useState<string>("All");
   const [selectedSort, setSelectedSort] = useState<ListingSortOption>("relevance");
@@ -47,312 +61,286 @@ export default function ListingManager() {
   const [minBudget, setMinBudget] = useState<number | undefined>(undefined);
   const [maxBudget, setMaxBudget] = useState<number | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedPlace, setSelectedPlace] = useState<{
-    placeId: string;
-    latitude: number;
-    longitude: number;
-    name: string;
-  } | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceState | null>(null);
 
-  // Helper to remove ?city=... / ?category=... / ?listingType=... / ?propertyType=... from URL if present
-  const clearCityUrlParam = () => {
-    if (
-      searchParams.get("city") ||
-      searchParams.get("category") ||
-      searchParams.get("listingType") ||
-      searchParams.get("propertyType")
-    ) {
-      router.replace("/listing", { scroll: false });
-    }
-  };
+  const selectedPlaceRef = useRef<SelectedPlaceState | null>(null);
+  const searchQueryRef = useRef("");
+  const prevUrlLocationRef = useRef<string | undefined>(undefined);
+  const locationResolveReqIdRef = useRef(0);
 
-  // Sync city, category, and propertyType params from URL on initial load or URL change
+  searchQueryRef.current = searchQuery;
+
+  const getCurrentUrlState = useCallback(
+    (): ListingFilterUrlState => ({
+      location: selectedPlaceRef.current?.name || parsedUrlFilters.location,
+      category: selectedCategory,
+      propertyType: selectedPropertyType,
+      bhk: selectedBhk,
+      furnishing: selectedFurnishing,
+      minBudget,
+      maxBudget,
+      gender: selectedGender,
+      tenantPreference: selectedTenantPreference,
+      sortBy: selectedSort,
+    }),
+    [
+      parsedUrlFilters.location,
+      selectedCategory,
+      selectedPropertyType,
+      selectedBhk,
+      selectedFurnishing,
+      minBudget,
+      maxBudget,
+      selectedGender,
+      selectedTenantPreference,
+      selectedSort,
+    ]
+  );
+
+  const syncUrlParams = useCallback(
+    (patch: Partial<ListingFilterUrlState>) => {
+      const nextState: ListingFilterUrlState = {
+        ...getCurrentUrlState(),
+        ...patch,
+      };
+      const qs = buildListingQueryString(nextState);
+      const nextUrl = qs ? `/listing?${qs}` : "/listing";
+      router.replace(nextUrl, { scroll: false });
+    },
+    [getCurrentUrlState, router]
+  );
+
+  // Sync URL query params -> local UI state + Zustand store filters
   useEffect(() => {
-    let categoryToSet: ListingCategory = "All";
-    if (
-      categoryParam === "Flat" ||
-      categoryParam === "Flatmate" ||
-      categoryParam === "Property"
-    ) {
-      categoryToSet = categoryParam as ListingCategory;
-    }
-    setSelectedCategory(categoryToSet);
+    const reqId = ++locationResolveReqIdRef.current;
 
-    const catFilters = getCategoryFilters(categoryToSet);
-    if (propertyTypeParam && categoryToSet === "Property") {
-      setSelectedPropertyType(propertyTypeParam);
-      catFilters.propertyType = propertyTypeParam as any;
-      catFilters.listingType = propertyTypeParam as any;
-    }
+    setSelectedCategory(parsedUrlFilters.category);
+    setSelectedGender(parsedUrlFilters.gender);
+    setSelectedTenantPreference(parsedUrlFilters.tenantPreference);
+    setSelectedSort(parsedUrlFilters.sortBy);
+    setSelectedFurnishing(parsedUrlFilters.furnishing);
+    setSelectedPropertyType(parsedUrlFilters.propertyType);
+    setSelectedBhk(parsedUrlFilters.bhk);
+    setMinBudget(parsedUrlFilters.minBudget);
+    setMaxBudget(parsedUrlFilters.maxBudget);
 
-    if (cityParam && cityParam.trim()) {
-      const trimmedCity = cityParam.trim();
-      setSearchQuery(trimmedCity);
+    const locationParam = parsedUrlFilters.location;
+    const prevUrlLocation = prevUrlLocationRef.current;
+    prevUrlLocationRef.current = locationParam;
 
-      searchFrontendGooglePlaces(trimmedCity)
-        .then(async (suggestions) => {
-          if (suggestions && suggestions.length > 0) {
-            try {
-              const details = await getFrontendPlaceDetails(suggestions[0].placeId);
-              setSelectedPlace({
-                placeId: details.placeId,
-                latitude: details.latitude,
-                longitude: details.longitude,
-                name: details.name || suggestions[0].mainText || trimmedCity,
-              });
-              setFilters({
-                ...catFilters,
-                locationPlaceId: details.placeId,
-                latitude: details.latitude,
-                longitude: details.longitude,
-                searchLocationName: details.name || suggestions[0].mainText || trimmedCity,
-                q: undefined,
-                page: 1,
-              });
-              return;
-            } catch (e) {
-              // Fallback to q text search
-            }
-          }
-          setFilters({ ...catFilters, q: trimmedCity, page: 1 });
-        })
-        .catch(() => {
-          setFilters({ ...catFilters, q: trimmedCity, page: 1 });
-        });
-    } else {
-      if (categoryParam || propertyTypeParam) {
-        setFilters({ ...catFilters, page: 1 });
-      } else {
-        fetchListings();
+    if (!searchParamsKey) {
+      selectedPlaceRef.current = null;
+      setSelectedPlace(null);
+      if (prevUrlLocation) {
+        searchQueryRef.current = "";
+        setSearchQuery("");
       }
+      resetFilters();
+      return;
     }
-  }, [cityParam, categoryParam, propertyTypeParam, fetchListings, setFilters]);
 
-  // Debounced text search query handler (only active when no Google Place is selected)
-  useEffect(() => {
-    if (selectedPlace) return;
-    if (cityParam && searchQuery === cityParam.trim()) return;
+    const baseStoreFilters = buildStoreFiltersFromUrlState(parsedUrlFilters);
 
-    const timer = setTimeout(() => {
-      setFilters({ q: searchQuery.trim() || undefined, page: 1 });
-    }, 400);
-
-    return () => clearTimeout(timer);
-  }, [searchQuery, selectedPlace, setFilters, cityParam]);
-
-  // Handle Google Place selection
-  const handleSelectPlace = (
-    place: {
-      placeId: string;
-      latitude: number;
-      longitude: number;
-      name: string;
-    } | null
-  ) => {
-    setSelectedPlace(place);
-
-    if (place) {
+    if (!locationParam) {
+      selectedPlaceRef.current = null;
+      setSelectedPlace(null);
+      if (prevUrlLocation) {
+        searchQueryRef.current = "";
+        setSearchQuery("");
+      }
       setFilters({
-        locationPlaceId: place.placeId,
-        latitude: place.latitude,
-        longitude: place.longitude,
-        searchLocationName: place.name,
-        q: undefined,
-        page: 1,
-      });
-    } else {
-      clearCityUrlParam();
-      setFilters({
+        ...baseStoreFilters,
         locationPlaceId: undefined,
         latitude: undefined,
         longitude: undefined,
         searchLocationName: undefined,
-        q: searchQuery.trim() || undefined,
-        page: 1,
+        q: prevUrlLocation ? undefined : searchQueryRef.current.trim() || undefined,
       });
-    }
-  };
-
-  // Handle Category Selection
-  const handleSelectCategory = (cat: ListingCategory) => {
-    setSelectedCategory(cat);
-    const catFilters = getCategoryFilters(cat);
-
-    const nextPropertyType = cat === "Property" ? selectedPropertyType : "all";
-    const nextBhk = cat === "Property" ? selectedBhk : "all";
-    if (cat !== "Property") {
-      setSelectedPropertyType("all");
-      setSelectedBhk("all");
+      return;
     }
 
-    let tenantPreference: TenantPreference | 'all' | undefined = undefined;
-    let genderPreference: any = undefined;
-    let userGender: any = undefined;
+    setSearchQuery(locationParam);
 
-    if (cat === "Property") {
-      if (selectedTenantPreference === "Bachelor's") tenantPreference = "bachelors";
-      else if (selectedTenantPreference === "Family") tenantPreference = "family";
-      else if (selectedTenantPreference === "Anyone") tenantPreference = "anyone";
-      else tenantPreference = undefined;
-    } else if (cat === "Flatmate") {
-      userGender =
-        selectedGender === "Male" ? "male" : selectedGender === "Female" ? "female" : selectedGender === "Any" ? "any" : undefined;
-    } else if (cat === "Flat") {
-      genderPreference =
-        selectedGender === "Male" ? "male" : selectedGender === "Female" ? "female" : selectedGender === "Any" ? "any" : undefined;
-    }
-
-    setFilters({
-      ...catFilters,
-      listingType: undefined,
-      partnerType: undefined,
-      propertyType: nextPropertyType === "all" ? undefined : (nextPropertyType as any),
-      bhk: nextBhk === "all" ? undefined : (nextBhk as any),
-      tenantPreference,
-      genderPreference,
-      userGender,
-      page: 1,
-    });
-  };
-
-  // Handle Gender Filter Selection
-  const handleSelectGender = (gender: GenderFilter) => {
-    setSelectedGender(gender);
-    const resolvedGender =
-      gender === "Male" ? "male" : gender === "Female" ? "female" : gender === "Any" ? "any" : undefined;
-
-    if (selectedCategory === "Flatmate") {
+    // Reuse already-selected Google Place coordinates if the location name matches
+    const currentPlace = selectedPlaceRef.current;
+    if (currentPlace && currentPlace.name === locationParam) {
       setFilters({
-        userGender: resolvedGender,
-        genderPreference: undefined,
-        page: 1,
+        ...baseStoreFilters,
+        locationPlaceId: currentPlace.placeId,
+        latitude: currentPlace.latitude,
+        longitude: currentPlace.longitude,
+        searchLocationName: currentPlace.name,
+        q: undefined,
+      });
+      return;
+    }
+
+    searchFrontendGooglePlaces(locationParam)
+      .then(async (suggestions) => {
+        if (reqId !== locationResolveReqIdRef.current) return;
+
+        if (suggestions && suggestions.length > 0) {
+          try {
+            const details = await getFrontendPlaceDetails(suggestions[0].placeId);
+            if (reqId !== locationResolveReqIdRef.current) return;
+
+            const resolvedPlace: SelectedPlaceState = {
+              placeId: details.placeId,
+              latitude: details.latitude,
+              longitude: details.longitude,
+              name: details.name || suggestions[0].mainText || locationParam,
+            };
+            selectedPlaceRef.current = resolvedPlace;
+            setSelectedPlace(resolvedPlace);
+            setFilters({
+              ...baseStoreFilters,
+              locationPlaceId: resolvedPlace.placeId,
+              latitude: resolvedPlace.latitude,
+              longitude: resolvedPlace.longitude,
+              searchLocationName: resolvedPlace.name,
+              q: undefined,
+            });
+            return;
+          } catch {
+            // Fall through to q text search below
+          }
+        }
+
+        if (reqId !== locationResolveReqIdRef.current) return;
+        selectedPlaceRef.current = null;
+        setSelectedPlace(null);
+        setFilters({
+          ...baseStoreFilters,
+          locationPlaceId: undefined,
+          latitude: undefined,
+          longitude: undefined,
+          searchLocationName: undefined,
+          q: locationParam,
+        });
+      })
+      .catch(() => {
+        if (reqId !== locationResolveReqIdRef.current) return;
+        selectedPlaceRef.current = null;
+        setSelectedPlace(null);
+        setFilters({
+          ...baseStoreFilters,
+          locationPlaceId: undefined,
+          latitude: undefined,
+          longitude: undefined,
+          searchLocationName: undefined,
+          q: locationParam,
+        });
+      });
+  }, [searchParamsKey, parsedUrlFilters, setFilters, resetFilters]);
+
+  // Debounced free-text search handler (active when typing manually without picking a Google Place)
+  useEffect(() => {
+    if (selectedPlace) return;
+    const trimmed = searchQuery.trim();
+    if (parsedUrlFilters.location && trimmed === parsedUrlFilters.location) return;
+    if (!trimmed) return;
+
+    const timer = setTimeout(() => {
+      setFilters({ q: trimmed, page: 1 });
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, selectedPlace, parsedUrlFilters.location, setFilters]);
+
+  const handleSelectPlace = (place: SelectedPlaceState | null) => {
+    selectedPlaceRef.current = place;
+    setSelectedPlace(place);
+
+    if (place) {
+      setSearchQuery(place.name);
+      syncUrlParams({ location: place.name });
+    } else {
+      setSearchQuery("");
+      syncUrlParams({ location: undefined });
+    }
+  };
+
+  const handleSelectCategory = (cat: ListingCategory) => {
+    if (cat !== "Property") {
+      syncUrlParams({
+        category: cat,
+        propertyType: "all",
+        bhk: "all",
+        tenantPreference: "All",
       });
     } else {
-      setFilters({
-        genderPreference: resolvedGender,
-        userGender: undefined,
-        page: 1,
+      syncUrlParams({
+        category: cat,
+        gender: "All",
       });
     }
   };
 
-  // Handle Tenant Preference Filter Selection (for Property)
+  const handleSelectGender = (gender: GenderFilter) => {
+    syncUrlParams({ gender });
+  };
+
   const handleSelectTenantPreference = (pref: string) => {
-    setSelectedTenantPreference(pref);
-    let tenantPreference: TenantPreference | 'all' | undefined = undefined;
-    if (pref === "Bachelor's") tenantPreference = "bachelors";
-    else if (pref === "Family") tenantPreference = "family";
-    else if (pref === "Anyone") tenantPreference = "anyone";
-    else tenantPreference = undefined;
-
-    setFilters({ tenantPreference, page: 1 });
+    syncUrlParams({ tenantPreference: pref });
   };
 
-  // Handle Sort Selection
   const handleSelectSort = (sort: ListingSortOption) => {
-    setSelectedSort(sort);
-    setFilters({ sortBy: sort, page: 1 });
+    syncUrlParams({ sortBy: sort });
   };
 
-  // Handle Furnishing Selection
   const handleSelectFurnishing = (furnishing: FurnishingType) => {
-    setSelectedFurnishing(furnishing);
-    setFilters({
-      furnishing: furnishing === "all" ? undefined : furnishing,
-      page: 1,
-    });
+    syncUrlParams({ furnishing });
   };
 
-  // Handle Property Type Filter Selection
   const handleSelectPropertyType = (type: string) => {
-    setSelectedPropertyType(type);
-    setFilters({
-      propertyType: type === "all" ? undefined : (type as any),
-      page: 1,
-    });
+    syncUrlParams({ propertyType: type });
   };
 
-  // Handle BHK Filter Selection
   const handleSelectBhk = (bhk: string) => {
-    setSelectedBhk(bhk);
-    setFilters({
-      bhk: bhk === "all" ? undefined : (bhk as any),
-      page: 1,
-    });
+    syncUrlParams({ bhk });
   };
 
-  // Handle Budget Range Application
   const handleApplyBudget = (min?: number, max?: number) => {
-    setMinBudget(min);
-    setMaxBudget(max);
-    setFilters({
-      minBudget: min,
-      maxBudget: max,
-      budget: undefined,
-      rent: undefined,
-      page: 1,
-    });
+    syncUrlParams({ minBudget: min, maxBudget: max });
   };
 
-  // Handle Search Input Change
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
     if (!query.trim()) {
-      clearCityUrlParam();
+      selectedPlaceRef.current = null;
+      setSelectedPlace(null);
+      if (parsedUrlFilters.location) {
+        syncUrlParams({ location: undefined });
+      } else {
+        setFilters({ q: undefined, page: 1 });
+      }
     }
   };
 
-  // Handle Filter Reset
   const handleResetFilters = () => {
-    setSelectedCategory("All");
-    setSelectedGender("All");
-    setSelectedTenantPreference("All");
-    setSelectedSort("relevance");
-    setSelectedFurnishing("all");
-    setSelectedPropertyType("all");
-    setSelectedBhk("all");
-    setMinBudget(undefined);
-    setMaxBudget(undefined);
-    setSearchQuery("");
+    selectedPlaceRef.current = null;
+    searchQueryRef.current = "";
     setSelectedPlace(null);
-    clearCityUrlParam();
-    resetFilters();
+    setSearchQuery("");
+    if (searchParamsKey) {
+      router.replace("/listing", { scroll: false });
+    } else {
+      resetFilters();
+    }
   };
 
   const hasActiveFilters =
     selectedCategory !== "All" ||
+    selectedGender !== "All" ||
+    selectedTenantPreference !== "All" ||
     selectedSort !== "relevance" ||
     selectedFurnishing !== "all" ||
+    selectedPropertyType !== "all" ||
+    selectedBhk !== "all" ||
     minBudget !== undefined ||
     maxBudget !== undefined ||
     !!searchQuery.trim() ||
     selectedPlace !== null;
-
-  useEffect(() => {
-    // Reset to default filters when opening the listing page
-    if (!cityParam && !categoryParam && !propertyTypeParam) {
-      setSelectedCategory("All");
-      setSelectedGender("All");
-      setSelectedTenantPreference("All");
-      setSelectedSort("relevance");
-      setSelectedFurnishing("all");
-      setSelectedPropertyType("all");
-      setSelectedBhk("all");
-      setMinBudget(undefined);
-      setMaxBudget(undefined);
-      setSearchQuery("");
-      setSelectedPlace(null);
-
-      resetFilters();
-      fetchListings();
-    }
-  }, [
-    cityParam,
-    categoryParam,
-    propertyTypeParam,
-    resetFilters,
-    fetchListings,
-  ]);
 
   return (
     <section className="w-full">
@@ -416,30 +404,6 @@ export default function ListingManager() {
                   })}
                 </div>
 
-                {/* Backend Pagination Bar */}
-                {/* {pagination.totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-3 pt-6">
-                    <button
-                      type="button"
-                      disabled={!pagination.hasPreviousPage}
-                      onClick={() => setFilters({ page: pagination.page - 1 })}
-                      className="px-4 py-2 bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-full disabled:opacity-50 hover:bg-gray-50 transition-colors cursor-pointer"
-                    >
-                      Previous
-                    </button>
-                    <span className="text-sm text-gray-600 font-medium px-2">
-                      Page {pagination.page} of {pagination.totalPages}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={!pagination.hasNextPage}
-                      onClick={() => setFilters({ page: pagination.page + 1 })}
-                      className="px-4 py-2 bg-white border border-gray-200 text-gray-700 text-sm font-medium rounded-full disabled:opacity-50 hover:bg-gray-50 transition-colors cursor-pointer"
-                    >
-                      Next
-                    </button>
-                  </div>
-                )} */}
                 {/* Load More Button */}
                 {pagination.hasNextPage && (
                   <div className="flex justify-center pt-6">

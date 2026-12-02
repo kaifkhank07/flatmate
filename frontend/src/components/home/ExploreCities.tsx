@@ -12,7 +12,7 @@ function CityCard({ item }: { item: CityItem }) {
 
   return (
     <Link
-      href={`/listing?city=${encodeURIComponent(item.name)}`}
+      href={`/listing?location=${encodeURIComponent(item.name)}`}
       className="group hover:-translate-y-1 transition-all duration-300 overflow-hidden shrink-0 w-[220px] sm:w-[260px] md:w-[280px]"
     >
       <div className="w-full h-64 sm:h-72 relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md">
