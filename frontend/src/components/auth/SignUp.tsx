@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { User as UserIcon, Mail, Phone, ArrowLeft, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import LineRoll from "../utils/LineRoll";
@@ -49,6 +50,7 @@ export default function SignUp({
     userType: "flatmate",
   });
   const [step, setStep] = useState<"details" | "restore" | "otp">("details");
+  const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [localError, setLocalError] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resendCount, setResendCount] = useState(0);
@@ -122,6 +124,11 @@ export default function SignUp({
 
     if (!formData.userType) {
       setLocalError("Please select your user type");
+      return;
+    }
+
+    if (!acceptedPolicy) {
+      setLocalError("Please accept the Terms & Conditions and Privacy Policy");
       return;
     }
 
@@ -325,8 +332,8 @@ export default function SignUp({
                       if (error) clearError();
                     }}
                     className={`py-2 px-3 text-xs sm:text-sm font-medium rounded-full border transition-all text-center cursor-pointer ${isSelected
-                        ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                        : "bg-white text-gray-700 border-gray-300 hover:border-gray-400"
+                      ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                      : "bg-white text-gray-700 border-gray-300 hover:border-gray-400"
                       }`}
                   >
                     {item.label}
@@ -335,6 +342,44 @@ export default function SignUp({
               })}
             </div>
           </div>
+
+          {/* Terms & Conditions and Privacy Policy */}
+          <label className="flex items-start gap-2.5 pl-1 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={acceptedPolicy}
+              disabled={isLoading}
+              onChange={(e) => {
+                setAcceptedPolicy(e.target.checked);
+                if (localError) setLocalError("");
+                if (error) clearError();
+              }}
+              className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#0066F9] cursor-pointer shrink-0 disabled:opacity-60"
+            />
+            <span className="text-xs sm:text-sm text-gray-600 leading-snug">
+              I accept the{" "}
+              <Link
+                href="/terms-conditions"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="text-[#0066F9] font-medium hover:underline"
+              >
+                Terms &amp; Conditions
+              </Link>{" "}
+              and{" "}
+              <Link
+                href="/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="text-[#0066F9] font-medium hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
 
           {activeError && <p className="text-xs text-red-500 pl-4">{activeError}</p>}
 
