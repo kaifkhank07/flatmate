@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   MapPin,
-  IndianRupee,
   Tv,
   Refrigerator,
   UtensilsCrossed,
@@ -23,10 +22,10 @@ import {
   Dog,
   Wine,
   Heart,
-  Maximize2,
   Loader2,
 } from "lucide-react";
 import LineRoll from "@/components/utils/LineRoll";
+import { useAssets } from "@/data/assets";
 import { FlatmateRequirementItem } from "@/types/listing";
 import { useListingStore } from "@/store/useListingStore";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -37,6 +36,7 @@ import ListingMediaGallery from "@/components/listing/shared/ListingMediaGallery
 import RichTextRenderer from "@/components/listing/shared/RichTextRenderer";
 import OwnerDetails from "./OwnerDetails";
 import StickyMobileContactAction from "./StickyMobileContactAction";
+import DetailSpecGrid, { DetailSpecItem } from "./DetailSpecGrid";
 
 const getAmenityIcon = (name: string) => {
   const lower = name.toLowerCase();
@@ -77,6 +77,7 @@ export default function FlatmateRequirementPropertyDetails({
   listingData,
 }: FlatmateRequirementPropertyDetailsProps) {
   const router = useRouter();
+  const assets = useAssets();
   const { options } = useListingStore();
   const { user, isAuthenticated } = useAuthStore();
   const resolveImageUrl = (url?: string) => getMediaUrl(url);
@@ -239,6 +240,29 @@ export default function FlatmateRequirementPropertyDetails({
 
   const description = listing.description || "Flatmate requirement for existing property.";
 
+  const rentalSpecItems: DetailSpecItem[] = [
+    {
+      key: "occupancyPreference",
+      label: "Occupancy Preference",
+      value: listing.occupancyPreference ? listing.occupancyPreference.replace(/_/g, " ") : "Any",
+      iconSrc: assets.details5,
+      valueClassName: "capitalize",
+    },
+    {
+      key: "approxRent",
+      label: "Approx Rent (₹/mo)",
+      value: rentVal ? `₹ ${rentFormatted}` : rentFormatted,
+      iconSrc: assets.details9,
+      highlighted: true,
+    },
+    {
+      key: "moveInDate",
+      label: "Move-in Date",
+      value: availableFromDate,
+      iconSrc: assets.details12,
+    },
+  ];
+
   return (
     <section className="w-full py-6 md:py-8 lg:py-12 px-4 sm:px-6 lg:px-16 overflow-hidden">
       {/* Top Image Gallery */}
@@ -347,36 +371,7 @@ export default function FlatmateRequirementPropertyDetails({
                 RENTAL SPECIFICATIONS
               </h3>
 
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 pt-1">
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Occupancy Preference</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1 capitalize">
-                    {listing.occupancyPreference ? listing.occupancyPreference.replace(/_/g, " ") : "Any"}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Approx Rent (₹/mo)</span>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="w-5 h-5 flex items-center justify-center shrink-0 rounded-full border-2 border-accent">
-                      <IndianRupee size={13} strokeWidth={2} className="text-accent" />
-                    </span>
-                    <span className="text-black text-sm sm:text-base md:text-lg font-medium">{rentFormatted}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Move-in Date</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">{availableFromDate}</p>
-                </div>
-
-                {/* <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Brokerage Applicable</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">
-                    {listing.brokerage ? "Yes (Brokerage Applicable)" : "No (Zero Brokerage)"}
-                  </p>
-                </div> */}
-              </div>
+              <DetailSpecGrid items={rentalSpecItems} />
             </div>
 
             <hr className="border-gray-200 border-t my-4" />

@@ -26,11 +26,12 @@ interface FAQInput {
 }
 
 const PAGE_LABELS: Record<FAQPage, string> = {
+  general: "General",
   home: "Home",
-  property: "Property",
-  flatmate: "Flatmate",
-  rental: "Rental",
-  contact: "Contact",
+  listing: "Listing",
+  about: "About",
+  blogs: "Blogs",
+  support: "Support",
 };
 
 const EMPTY_FAQ: FAQInput = {

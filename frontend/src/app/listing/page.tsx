@@ -11,7 +11,7 @@ export default function ListingPage() {
       <Suspense fallback={null}>
         <ListingManager />
       </Suspense>
-      <Faq />
+      <Faq page="listing" />
       <JoinCommunityBanner />
     </main>
   );

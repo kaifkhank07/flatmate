@@ -1,7 +1,7 @@
 import React, { Suspense } from "react";
 import ListingBreadcrum from "@/components/listing/public/ListingBreadcrum";
 import ListingDetails from "@/components/listing/public/ListingDetails";
-import Faq from "@/components/ui/Faq";
+// import Faq from "@/components/ui/Faq";
 
 export default function ListingPage() {
     return (
@@ -10,7 +10,7 @@ export default function ListingPage() {
                 <ListingBreadcrum />
             </Suspense>
             <ListingDetails />
-            <Faq />
+            {/* <Faq /> */}
         </main>
     );
 }

@@ -1,11 +1,15 @@
 import { Schema, model, Document, Types } from 'mongoose';
 
-export type FAQPage =
-    | 'home'
-    | 'property'
-    | 'flatmate'
-    | 'rental'
-    | 'contact';
+export const FAQ_PAGES = [
+    'general',
+    'home',
+    'listing',
+    'about',
+    'blogs',
+    'support',
+] as const;
+
+export type FAQPage = (typeof FAQ_PAGES)[number];
 
 export interface IFAQ extends Document {
     _id: Types.ObjectId;
@@ -33,13 +37,7 @@ const faqSchema = new Schema<IFAQ>(
 
         page: {
             type: String,
-            enum: [
-                'home',
-                'property',
-                'flatmate',
-                'rental',
-                'contact',
-            ],
+            enum: [...FAQ_PAGES],
         },
 
         isActive: {

@@ -25,11 +25,12 @@ import DeleteFAQDialog from "./DeleteFAQDialog";
 const LIMIT = 10;
 
 const PAGE_TABS: { value: FAQPage; label: string }[] = [
+  { value: "general", label: "General" },
   { value: "home", label: "Home" },
-  { value: "property", label: "Property" },
-  { value: "flatmate", label: "Flatmate" },
-  { value: "rental", label: "Rental" },
-  { value: "contact", label: "Contact" },
+  { value: "listing", label: "Listing" },
+  { value: "about", label: "About" },
+  { value: "blogs", label: "Blogs" },
+  { value: "support", label: "Support" },
 ];
 
 const STATUS_FILTERS = [
@@ -50,7 +51,7 @@ export default function FAQManager({
   usePageMotion();
   const toast = useToast();
 
-  const [selectedPage, setSelectedPage] = useState<FAQPage>("home");
+  const [selectedPage, setSelectedPage] = useState<FAQPage>("general");
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<FAQItem[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>({

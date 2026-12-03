@@ -42,5 +42,19 @@ export const useAssets = () => {
     whychooseus6: "/assets/Images/icon-09.png",
 
     login: "/assets/Images/image-04.png",
+
+    // Listing Details
+    details1: "/assets/Images/details-01.png",
+    details2: "/assets/Images/details-02.png",
+    details3: "/assets/Images/details-03.png",
+    details4: "/assets/Images/details-04.png",
+    details5: "/assets/Images/details-05.png",
+    details6: "/assets/Images/details-06.png",
+    details7: "/assets/Images/details-07.png",
+    details8: "/assets/Images/details-08.png",
+    details9: "/assets/Images/details-09.png",
+    details10: "/assets/Images/details-10.png",
+    details11: "/assets/Images/details-11.png",
+    details12: "/assets/Images/details-12.png"
   };
 };

@@ -526,3 +526,32 @@ export async function reportChatUserApi(payload: CreateChatReportPayload) {
   return res.data;
 }
 
+export type FAQPage =
+  | "general"
+  | "home"
+  | "listing"
+  | "about"
+  | "blogs"
+  | "support";
+
+export interface PublicFAQItem {
+  _id: string;
+  question: string;
+  answer: string;
+  page?: FAQPage;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/**
+ * Get active FAQs for a specific page (public)
+ * GET /api/faqs/page/:page
+ */
+export async function getFaqsByPageApi(page: FAQPage) {
+  const res = await apiClient.get<ApiResponse<PublicFAQItem[]>>(
+    `/faqs/page/${page}`
+  );
+  return res.data;
+}
+

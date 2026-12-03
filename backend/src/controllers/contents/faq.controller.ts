@@ -1,10 +1,10 @@
 import { Request, Response } from 'express';
-import { FAQ, FAQPage } from '../../models/contents/faqs.model';
+import { FAQ, FAQPage, FAQ_PAGES } from '../../models/contents/faqs.model';
 import { sendSuccess, sendError } from '../../utils/response.util';
 import { logger } from '../../utils/logger.util';
 import { Types } from 'mongoose';
 
-const VALID_PAGES: FAQPage[] = ['home', 'property', 'flatmate', 'rental', 'contact'];
+const VALID_PAGES: readonly FAQPage[] = FAQ_PAGES;
 
 /**
  * Create FAQ

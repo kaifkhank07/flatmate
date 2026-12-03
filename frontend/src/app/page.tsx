@@ -20,7 +20,7 @@ export default function Home() {
       <Cta />
       <ExploreCities />
       <Testimonials />
-      <Faq />
+      <Faq page="home" />
       <JoinCommunityBanner />
     </main>
   );

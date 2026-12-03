@@ -1,16 +1,11 @@
 import { z } from 'zod';
+import { FAQ_PAGES } from '../../models/contents/faqs.model';
 
 const objectId = z
     .string()
     .regex(/^[0-9a-fA-F]{24}$/, 'Invalid ID');
 
-export const faqPageEnum = z.enum([
-    'home',
-    'property',
-    'flatmate',
-    'rental',
-    'contact',
-]);
+export const faqPageEnum = z.enum(FAQ_PAGES);
 
 export const createFAQSchema = z.object({
     body: z.object({

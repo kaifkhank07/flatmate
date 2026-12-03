@@ -11,7 +11,7 @@ export default function AboutPage() {
       <OurStory />
       <Stats />
       <JoinCommunityBanner />
-      <Faq />
+      <Faq page="about" />
     </main>
   );
 }

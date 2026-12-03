@@ -13,11 +13,12 @@ interface EditFAQDialogProps {
 }
 
 const FAQ_PAGES: { value: FAQPage; label: string }[] = [
+  { value: "general", label: "General Page" },
   { value: "home", label: "Home Page" },
-  { value: "property", label: "Property Page" },
-  { value: "flatmate", label: "Flatmate Page" },
-  { value: "rental", label: "Rental Guide Page" },
-  { value: "contact", label: "Contact Us Page" },
+  { value: "listing", label: "Listing Page" },
+  { value: "about", label: "About Page" },
+  { value: "blogs", label: "Blogs Page" },
+  { value: "support", label: "Support Page" },
 ];
 
 export default function EditFAQDialog({

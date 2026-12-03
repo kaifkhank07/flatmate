@@ -2023,7 +2023,7 @@ export async function fetchChatMessages(
 // FAQ APIs
 // ==========================================
 
-export type FAQPage = "home" | "property" | "flatmate" | "rental" | "contact";
+export type FAQPage = "general" | "home" | "listing" | "about" | "blogs" | "support";
 
 export interface FAQItem {
   _id: string;
