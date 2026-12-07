@@ -10,11 +10,23 @@ import { logger } from '../../utils/logger.util';
 interface SlicedIndexItem {
   id: Types.ObjectId;
   createdAt: Date;
+  availableFrom?: Date;
   locationId?: string;
   distance?: number;
   rent?: number;
   sourceType: 'property' | 'flatmate_requirement';
 }
+
+const getUtcDayBounds = (referenceDate = new Date()) => {
+  const y = referenceDate.getUTCFullYear();
+  const m = referenceDate.getUTCMonth();
+  const d = referenceDate.getUTCDate();
+  return {
+    todayStart: new Date(Date.UTC(y, m, d, 0, 0, 0, 0)),
+    endOf15Days: new Date(Date.UTC(y, m, d + 15, 23, 59, 59, 999)),
+    endOf30Days: new Date(Date.UTC(y, m, d + 30, 23, 59, 59, 999)),
+  };
+};
 
 /**
  * Helper: Calculate Haversine distance between two coordinates in km rounded to 2 decimal places
@@ -294,10 +306,26 @@ export const getListings = async (req: Request, res: Response): Promise<Response
       propertyFilter.tenantPreference = tenantPref.toLowerCase();
     }
 
-    // Occupancy Preference (Flatmate)
-    const occupancyPref = query.occupancyPreference as string | undefined;
-    if (occupancyPref && occupancyPref !== 'all' && occupancyPref !== 'any') {
-      flatmateFilter.occupancyPreference = { $in: [occupancyPref, 'any'] };
+    // Occupancy Preference (Flatmate Requirements only; applies to both postType values, never to Property)
+    const rawOccupancy = (query.occupancy ?? query.occupancyPreference) as string | undefined;
+    if (rawOccupancy !== undefined && rawOccupancy.trim() !== '') {
+      const normalizedOccupancy = rawOccupancy.trim().toLowerCase().replace(/\s+/g, '_');
+      const occupancyAliases: Record<string, string> = {
+        private_room: 'single',
+        shared_room: 'shared',
+        any_available: 'any',
+      };
+      const resolvedOccupancy = occupancyAliases[normalizedOccupancy] || normalizedOccupancy;
+      if (!['single', 'shared', 'any', 'all'].includes(resolvedOccupancy)) {
+        return sendError(
+          res,
+          'Invalid occupancy parameter. Must be one of: single, shared, any, all',
+          400
+        );
+      }
+      if (resolvedOccupancy === 'single' || resolvedOccupancy === 'shared' || resolvedOccupancy === 'any') {
+        flatmateFilter.occupancyPreference = resolvedOccupancy;
+      }
     }
 
     // Brokerage Filter
@@ -307,19 +335,37 @@ export const getListings = async (req: Request, res: Response): Promise<Response
       flatmateFilter.brokerage = isBrokerage;
     }
 
-    // 7. Availability / Move-In Date Filter
-    const dateValStr = (query.moveInDate || query.availableFrom) as string;
-    if (dateValStr) {
-      const dateVal = new Date(dateValStr);
-      if (isNaN(dateVal.getTime())) {
-        return sendError(
-          res,
-          'Invalid date format provided for moveInDate / availableFrom',
-          400
-        );
+    // 7. Availability / Move-In Date Filter (applies to all listing types regardless of postType)
+    const rawDateVal = (query.availableFrom ?? query.moveInDate) as string | undefined;
+    let sortByNearestAvailableDate = false;
+    const { todayStart, endOf15Days, endOf30Days } = getUtcDayBounds();
+
+    if (rawDateVal !== undefined && rawDateVal.trim() !== '') {
+      const normalizedDate = rawDateVal.trim().toLowerCase().replace(/\s+/g, '_');
+      if (normalizedDate === 'immediately' || normalizedDate === 'immediate') {
+        sortByNearestAvailableDate = true;
+      } else if (normalizedDate === 'within_15_days' || normalizedDate === '15_days') {
+        const rangeFilter = { $gte: todayStart, $lte: endOf15Days };
+        propertyFilter.availableFrom = rangeFilter;
+        flatmateFilter.availableFrom = rangeFilter;
+      } else if (normalizedDate === 'within_30_days' || normalizedDate === '30_days') {
+        const rangeFilter = { $gte: todayStart, $lte: endOf30Days };
+        propertyFilter.availableFrom = rangeFilter;
+        flatmateFilter.availableFrom = rangeFilter;
+      } else if (normalizedDate === 'flexible' || normalizedDate === 'all') {
+        // Flexible: do not apply any date restriction
+      } else {
+        const dateVal = new Date(rawDateVal);
+        if (isNaN(dateVal.getTime())) {
+          return sendError(
+            res,
+            'Invalid date format provided for moveInDate / availableFrom',
+            400
+          );
+        }
+        propertyFilter.availableFrom = { $gte: dateVal };
+        flatmateFilter.availableFrom = { $gte: dateVal };
       }
-      propertyFilter.availableFrom = { $gte: dateVal };
-      flatmateFilter.availableFrom = { $gte: dateVal };
     }
 
     // 8. Property & Flatmate Property Type Filters
@@ -433,6 +479,7 @@ export const getListings = async (req: Request, res: Response): Promise<Response
         ? Property.find(propertyFilter, {
           _id: 1,
           createdAt: 1,
+          availableFrom: 1,
           location: 1,
           rent: 1,
         }).lean()
@@ -441,6 +488,7 @@ export const getListings = async (req: Request, res: Response): Promise<Response
         ? FlatmateRequirement.find(flatmateFilter, {
           _id: 1,
           createdAt: 1,
+          availableFrom: 1,
           location: 1,
           rent: 1,
         }).lean()
@@ -457,6 +505,7 @@ export const getListings = async (req: Request, res: Response): Promise<Response
         return {
           id: p._id,
           createdAt: p.createdAt,
+          availableFrom: p.availableFrom,
           locationId: locIdStr,
           distance,
           rent: typeof p.rent === 'number' && !isNaN(p.rent) ? p.rent : undefined,
@@ -475,6 +524,7 @@ export const getListings = async (req: Request, res: Response): Promise<Response
         return {
           id: f._id,
           createdAt: f.createdAt,
+          availableFrom: f.availableFrom,
           locationId: locIdStr,
           distance,
           rent: typeof f.rent === 'number' && !isNaN(f.rent) ? f.rent : undefined,
@@ -497,7 +547,31 @@ export const getListings = async (req: Request, res: Response): Promise<Response
     const normalizedSortBy = (requestedSortBy || 'relevance').toLowerCase().trim();
     const normalizedOrder = (requestedOrder || '').toLowerCase().trim();
 
-    if (
+    if (sortByNearestAvailableDate && normalizedSortBy === 'relevance') {
+      const todayMs = todayStart.getTime();
+      const getDateDistance = (item: SlicedIndexItem): number => {
+        if (!item.availableFrom) return Number.MAX_SAFE_INTEGER;
+        const ts = new Date(item.availableFrom).getTime();
+        return Number.isNaN(ts) ? Number.MAX_SAFE_INTEGER : Math.abs(ts - todayMs);
+      };
+
+      combinedIndex.sort((a, b) => {
+        const dateDiffA = getDateDistance(a);
+        const dateDiffB = getDateDistance(b);
+        if (dateDiffA !== dateDiffB) return dateDiffA - dateDiffB;
+
+        if (isGeographicSearch) {
+          const distA = a.distance !== undefined ? a.distance : Number.MAX_VALUE;
+          const distB = b.distance !== undefined ? b.distance : Number.MAX_VALUE;
+          if (distA !== distB) return distA - distB;
+        }
+
+        const timeA = new Date(a.createdAt).getTime();
+        const timeB = new Date(b.createdAt).getTime();
+        if (timeA !== timeB) return timeB - timeA;
+        return a.id.toString().localeCompare(b.id.toString());
+      });
+    } else if (
       normalizedSortBy === 'price_low_high' ||
       ((normalizedSortBy === 'rent' || normalizedSortBy === 'price') && normalizedOrder === 'asc')
     ) {

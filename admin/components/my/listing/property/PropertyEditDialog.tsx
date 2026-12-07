@@ -54,7 +54,7 @@ interface PropertyFormData {
   facing?: string;
   bedrooms?: string;
   brokerage: boolean;
-  postedBy: "owner" | "flatmate" | "agent" | "builder";
+  postedBy: "owner" | "flatmate" | "agent" | "tenant";
   location: string;
   rentAmount: number;
   securityDeposit: number;
@@ -235,7 +235,7 @@ export default function PropertyEditDialog({
             : "",
         facing: item.propertyDetails?.facing || "",
         bedrooms: item.propertyDetails?.bedrooms || "",
-        brokerage: typeof item.brokerage === "boolean" ? item.brokerage : Boolean(item.brokerageDetails?.applicable),
+        brokerage: Boolean(item.brokerage),
         postedBy: item.postedBy || "owner",
         location: locIdStr,
         rentAmount: typeof item.rent === "number" ? item.rent : ((item.rent as any)?.amount || 0),
@@ -768,7 +768,7 @@ export default function PropertyEditDialog({
                     <option value="owner">Owner</option>
                     <option value="flatmate">Flatmate</option>
                     <option value="agent">Agent / Broker</option>
-                    <option value="builder">Builder</option>
+                    <option value="tenant">Tenant</option>
                   </select>
                 </div>
               </div>

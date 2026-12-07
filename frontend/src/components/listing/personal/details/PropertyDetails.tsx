@@ -8,7 +8,6 @@ import {
   Phone,
   MessageSquare,
   Check,
-  IndianRupee,
   Tv,
   Refrigerator,
   UtensilsCrossed,
@@ -21,8 +20,6 @@ import {
   Shirt,
   Car,
   Sparkles,
-  LandPlot,
-  Maximize2,
   Pencil,
   Trash2,
   Loader2,
@@ -44,6 +41,7 @@ import { deletePropertyApi } from "@/lib/apiServices";
 import DeleteConfirmModal from "@/components/listing/shared/modals/DeleteConfirmModal";
 import ListingMediaGallery from "@/components/listing/shared/ListingMediaGallery";
 import RichTextRenderer from "@/components/listing/shared/RichTextRenderer";
+import DetailSpecGrid, { DetailSpecItem, SpecSectionHeading } from "@/components/listing/public/details/DetailSpecGrid";
 
 const getAmenityIcon = (name: string) => {
   const lower = name.toLowerCase();
@@ -77,6 +75,8 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
   const [showChatModal, setShowChatModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+  const [isPropertyDetailsExpanded, setIsPropertyDetailsExpanded] = useState(false);
+  const [isRentalSpecsExpanded, setIsRentalSpecsExpanded] = useState(false);
 
   const handleCopyId = () => {
     if (!listing._id) return;
@@ -142,22 +142,7 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
     parkingText = listing.parking.available ? "Available" : "Not Available";
   }
 
-  let brokerageText = "No";
-  if (typeof listing.brokerage === "boolean") {
-    brokerageText = listing.brokerage ? "Yes" : "No";
-  } else if (listing.brokerageDetails && typeof listing.brokerageDetails === "object") {
-    if (listing.brokerageDetails.applicable) {
-      if (listing.brokerageDetails.type === "percentage" && listing.brokerageDetails.value) {
-        brokerageText = `Yes (${listing.brokerageDetails.value}%)`;
-      } else if (listing.brokerageDetails.value) {
-        brokerageText = `Yes (₹${listing.brokerageDetails.value.toLocaleString("en-IN")})`;
-      } else {
-        brokerageText = "Yes";
-      }
-    } else {
-      brokerageText = "No";
-    }
-  }
+  const brokerageText = listing.brokerage ? "Yes" : "No";
 
   let maintenanceChargesText = "Included in Rent";
   if (listing.maintenanceCharges?.amount) {
@@ -221,6 +206,128 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
   const houseRulesList = Array.isArray(rawHouseRules) ? rawHouseRules.filter(Boolean) : [];
 
   const description = listing.description || "Property details and information provided by owner.";
+
+  const propertyDetailItems: DetailSpecItem[] = [
+    {
+      key: "propertyType",
+      label: "Property Type",
+      value: pTypeStr || "Property",
+      iconSrc: assets.details1,
+      valueClassName: "capitalize",
+    },
+    ...(listing.propertyDetails?.bedrooms
+      ? [
+        {
+          key: "bedrooms",
+          label: "Bedrooms / BHK",
+          value: listing.propertyDetails.bedrooms.replace(/_/g, " "),
+          iconSrc: assets.details5,
+          valueClassName: "capitalize",
+        },
+      ]
+      : []),
+    {
+      key: "furnishing",
+      label: "Furnishing Status",
+      value: furnishing.replace(/_/g, " "),
+      iconSrc: assets.details3,
+      valueClassName: "capitalize",
+    },
+    ...(areaVal > 0
+      ? [
+        {
+          key: "area",
+          label: "Area (Sqft)",
+          value: areaFormatted,
+          iconSrc: assets.details2,
+        },
+      ]
+      : []),
+    {
+      key: "parking",
+      label: "Parking Facility",
+      value: parkingText,
+      iconSrc: assets.details4,
+    },
+    ...(listing.propertyDetails?.floor !== undefined
+      ? [
+        {
+          key: "floor",
+          label: "Floor",
+          value: `${listing.propertyDetails.floor === 0 ? "Ground Floor (0)" : `${listing.propertyDetails.floor}`}`,
+          iconSrc: assets.details7,
+          valueClassName: "capitalize",
+        },
+      ]
+      : []),
+    ...(listing.propertyDetails?.totalFloors !== undefined
+      ? [
+        {
+          key: "totalFloors",
+          label: "Total Floors",
+          value: listing.propertyDetails.totalFloors,
+          iconSrc: assets.details8,
+        },
+      ]
+      : []),
+    ...(listing.propertyDetails?.facing
+      ? [
+        {
+          key: "facing",
+          label: "Facing",
+          value: listing.propertyDetails.facing.replace(/_/g, "-"),
+          iconSrc: assets.details6,
+          valueClassName: "capitalize",
+        },
+      ]
+      : []),
+  ];
+
+  const rentalSpecItems: DetailSpecItem[] = [
+    {
+      key: "monthlyRent",
+      label: "Monthly Rent",
+      value: rentVal ? `₹ ${monthlyRent}` : monthlyRent,
+      iconSrc: assets.details9,
+      highlighted: true,
+    },
+    {
+      key: "securityDeposit",
+      label: "Security Deposit (₹)",
+      value: deposit,
+      iconSrc: assets.details10,
+    },
+    {
+      key: "brokerage",
+      label: "Brokerage Applicable",
+      value: brokerageText,
+      iconSrc: assets.details11,
+    },
+    {
+      key: "availableFrom",
+      label: "Available From",
+      value: availableFromDate,
+      iconSrc: assets.details12,
+    },
+    ...(listing.maintenanceCharges?.amount != 0
+      ? [
+        {
+          key: "maintenanceCharges",
+          label: "Maintenance Charges (₹)",
+          value: listing.maintenanceCharges?.amount
+            ? `₹ ${maintenanceChargesText}`
+            : maintenanceChargesText,
+          iconSrc: assets.details10,
+        },
+        {
+          key: "maintenanceFrequency",
+          label: "Maintenance Frequency",
+          value: maintenanceFrequencyText,
+          iconSrc: assets.details10,
+        },
+      ]
+      : []),
+  ];
 
   return (
     <section className="w-full py-6 md:py-8 lg:py-12 px-4 sm:px-6 lg:px-16 overflow-hidden">
@@ -365,7 +472,7 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
                 <hr className="border-gray-200 border-t my-4" />
                 <div className="space-y-4 min-w-0 w-full">
                   <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                    MEDIA ASSETS MANAGEMENT
+                    Property Gallery
                   </h3>
 
                   {imageList.length > 0 && (
@@ -381,137 +488,36 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
 
             {/* SECTION 3: PROPERTY DETAILS */}
             <div className="space-y-4">
-              <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                PROPERTY DETAILS
-              </h3>
+              <SpecSectionHeading
+                title="PROPERTY DETAILS"
+                itemCount={propertyDetailItems.length}
+                isExpanded={isPropertyDetailsExpanded}
+                onToggle={() => setIsPropertyDetailsExpanded((prev) => !prev)}
+                ariaLabelPrefix="property details"
+              />
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 pt-1">
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Property Type</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1 capitalize">
-                    {pTypeStr || "Property"}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Area (sqft)</span>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="w-5 h-5 flex items-center justify-center shrink-0 rounded-full border-2 border-accent">
-                      <LandPlot size={13} strokeWidth={2} className="text-accent" />
-                    </span>
-                    <span className="text-black text-sm sm:text-base md:text-lg font-medium">{areaFormatted}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Furnishing Status</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1 capitalize">
-                    {furnishing.replace(/_/g, " ")}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Parking Facility</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">{parkingText}</p>
-                </div>
-
-                {listing.propertyDetails?.bedrooms && (
-                  <div>
-                    <span className="block text-gray-500 text-xs sm:text-sm font-medium">Bedrooms / BHK</span>
-                    <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1 uppercase">
-                      {listing.propertyDetails.bedrooms.replace(/_/g, " ")}
-                    </p>
-                  </div>
-                )}
-
-                {listing.propertyDetails?.facing && (
-                  <div>
-                    <span className="block text-gray-500 text-xs sm:text-sm font-medium">Facing</span>
-                    <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1 capitalize">
-                      {listing.propertyDetails.facing.replace(/_/g, "-")}
-                    </p>
-                  </div>
-                )}
-
-                {listing.propertyDetails?.floor !== undefined && (
-                  <div>
-                    <span className="block text-gray-500 text-xs sm:text-sm font-medium">Floor</span>
-                    <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">
-                      {listing.propertyDetails.floor === 0 ? "Ground Floor (0)" : `${listing.propertyDetails.floor}`}
-                      {listing.propertyDetails.totalFloors !== undefined ? ` of ${listing.propertyDetails.totalFloors}` : ""}
-                    </p>
-                  </div>
-                )}
-
-                {listing.propertyDetails?.totalFloors !== undefined && (
-                  <div>
-                    <span className="block text-gray-500 text-xs sm:text-sm font-medium">Total Floors</span>
-                    <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">
-                      {listing.propertyDetails.totalFloors}
-                    </p>
-                  </div>
-                )}
-              </div>
+              <DetailSpecGrid
+                items={propertyDetailItems}
+                mobileExpanded={isPropertyDetailsExpanded}
+              />
             </div>
 
             <hr className="border-gray-200 border-t my-4" />
 
             {/* SECTION 4: RENTAL SPECIFICATIONS */}
             <div className="space-y-4">
-              <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                RENTAL SPECIFICATIONS
-              </h3>
+              <SpecSectionHeading
+                title="RENTAL SPECIFICATIONS"
+                itemCount={rentalSpecItems.length}
+                isExpanded={isRentalSpecsExpanded}
+                onToggle={() => setIsRentalSpecsExpanded((prev) => !prev)}
+                ariaLabelPrefix="rental specifications"
+              />
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 pt-1">
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Monthly Rent (₹)</span>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="w-5 h-5 flex items-center justify-center shrink-0 rounded-full border-2 border-accent">
-                      <IndianRupee size={13} strokeWidth={2} className="text-accent" />
-                    </span>
-                    <span className="text-black text-sm sm:text-base md:text-lg font-medium">{monthlyRent}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Security Deposit (₹)</span>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="w-5 h-5 flex items-center justify-center shrink-0 rounded-full border-2 border-accent">
-                      <IndianRupee size={13} strokeWidth={2} className="text-accent" />
-                    </span>
-                    <span className="text-black text-sm sm:text-base md:text-lg font-medium">{deposit}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Brokerage Applicable</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">{brokerageText}</p>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Available From</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">{availableFromDate}</p>
-                </div>
-
-                {listing.maintenanceCharges?.amount != 0 && (
-                  <div>
-                    <span className="block text-gray-500 text-xs sm:text-sm font-medium">Maintenance Charges (₹)</span>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="w-5 h-5 flex items-center justify-center shrink-0 rounded-full border-2 border-accent">
-                        <IndianRupee size={13} strokeWidth={2} className="text-accent" />
-                      </span>
-                      <span className="text-black text-sm sm:text-base md:text-lg font-medium">{maintenanceChargesText}</span>
-                    </div>
-                  </div>
-                )}
-
-                {listing.maintenanceCharges?.amount != 0 && (
-                  <div>
-                    <span className="block text-gray-500 text-xs sm:text-sm font-medium">Maintenance Frequency</span>
-                    <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">{maintenanceFrequencyText}</p>
-                  </div>
-                )}
-              </div>
+              <DetailSpecGrid
+                items={rentalSpecItems}
+                mobileExpanded={isRentalSpecsExpanded}
+              />
             </div>
 
             <hr className="border-gray-200 border-t my-4" />

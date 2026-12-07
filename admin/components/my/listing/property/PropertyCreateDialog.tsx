@@ -49,7 +49,7 @@ interface PropertyFormData {
   facing?: string;
   bedrooms?: string;
   brokerage: boolean;
-  postedBy: "owner" | "flatmate" | "agent" | "builder";
+  postedBy: "owner" | "flatmate" | "agent" | "tenant";
   location: string;
   rentAmount: number;
   securityDeposit: number;
@@ -624,7 +624,7 @@ export default function PropertyCreateDialog({
                   <option value="owner">Owner</option>
                   <option value="flatmate">Flatmate</option>
                   <option value="agent">Agent / Broker</option>
-                  <option value="builder">Builder</option>
+                  <option value="tenant">Tenant</option>
                 </select>
               </div>
             </div>

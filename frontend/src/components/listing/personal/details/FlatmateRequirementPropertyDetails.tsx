@@ -7,7 +7,6 @@ import {
   MapPin,
   Phone,
   MessageSquare,
-  IndianRupee,
   Tv,
   Refrigerator,
   UtensilsCrossed,
@@ -33,7 +32,6 @@ import {
   CheckCircle2,
   Hash,
   Copy,
-  Maximize2,
   Check,
   Pencil,
   Trash2,
@@ -48,6 +46,7 @@ import { deleteFlatmateRequirementApi } from "@/lib/apiServices";
 import DeleteConfirmModal from "@/components/listing/shared/modals/DeleteConfirmModal";
 import ListingMediaGallery from "@/components/listing/shared/ListingMediaGallery";
 import RichTextRenderer from "@/components/listing/shared/RichTextRenderer";
+import DetailSpecGrid, { DetailSpecItem, SpecSectionHeading } from "@/components/listing/public/details/DetailSpecGrid";
 
 const getAmenityIcon = (name: string) => {
   const lower = name.toLowerCase();
@@ -96,6 +95,7 @@ export default function FlatmateRequirementPropertyDetails({
   const [showChatModal, setShowChatModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+  const [isRentalSpecsExpanded, setIsRentalSpecsExpanded] = useState(false);
 
   const handleCopyId = () => {
     if (!listing._id) return;
@@ -192,6 +192,28 @@ export default function FlatmateRequirementPropertyDetails({
 
   const description = listing.description || "Looking for a flatmate to share this property.";
 
+  const rentalSpecItems: DetailSpecItem[] = [
+    {
+      key: "occupancyPreference",
+      label: "Occupancy Preference",
+      value: listing.occupancyPreference ? listing.occupancyPreference.replace(/_/g, " ") : "Any",
+      iconSrc: assets.details5,
+      valueClassName: "capitalize",
+    },
+    {
+      key: "approxRent",
+      label: "Approx Rent (₹/mo)",
+      value: rentVal ? `₹ ${rentFormatted}` : rentFormatted,
+      iconSrc: assets.details9,
+      highlighted: true,
+    },
+    {
+      key: "moveInDate",
+      label: "Move-in Date",
+      value: availableFromDate,
+      iconSrc: assets.details12,
+    },
+  ];
 
   return (
     <section className="w-full py-6 md:py-8 lg:py-12 px-4 sm:px-6 lg:px-16 overflow-hidden">
@@ -334,40 +356,18 @@ export default function FlatmateRequirementPropertyDetails({
 
             {/* SECTION 2: RENTAL SPECIFICATIONS */}
             <div className="space-y-4">
-              <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                RENTAL SPECIFICATIONS
-              </h3>
+              <SpecSectionHeading
+                title="RENTAL SPECIFICATIONS"
+                itemCount={rentalSpecItems.length}
+                isExpanded={isRentalSpecsExpanded}
+                onToggle={() => setIsRentalSpecsExpanded((prev) => !prev)}
+                ariaLabelPrefix="rental specifications"
+              />
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 pt-1">
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Occupancy Preference</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1 capitalize">
-                    {listing.occupancyPreference ? listing.occupancyPreference.replace(/_/g, " ") : "Any"}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Approx Rent (₹/mo)</span>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="w-5 h-5 flex items-center justify-center shrink-0 rounded-full border-2 border-accent">
-                      <IndianRupee size={13} strokeWidth={2} className="text-accent" />
-                    </span>
-                    <span className="text-black text-sm sm:text-base md:text-lg font-medium">{rentFormatted}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Move-in Date</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">{availableFromDate}</p>
-                </div>
-
-                {/* <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Brokerage Applicable</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">
-                    {listing.brokerage ? "Yes (Brokerage Applicable)" : "No (Zero Brokerage)"}
-                  </p>
-                </div> */}
-              </div>
+              <DetailSpecGrid
+                items={rentalSpecItems}
+                mobileExpanded={isRentalSpecsExpanded}
+              />
             </div>
 
             <hr className="border-gray-200 border-t my-4" />

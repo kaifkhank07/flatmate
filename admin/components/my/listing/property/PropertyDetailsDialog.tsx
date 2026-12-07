@@ -318,19 +318,13 @@ export default function PropertyDetailsDialog({
               <b>₹{(property.securityDeposit || 0).toLocaleString("en-IN")}</b>
             </div>
 
-            {(typeof property.brokerage === "boolean" || property.brokerageDetails) && (
+            {typeof property.brokerage === "boolean" && (
               <div className="d-row">
                 <span>Brokerage</span>
                 <b>
-                  {typeof property.brokerage === "boolean"
-                    ? property.brokerage
-                      ? "Brokerage Applicable"
-                      : "Zero Brokerage / Not Applicable"
-                    : property.brokerageDetails?.applicable
-                      ? property.brokerageDetails.type === "percentage"
-                        ? `${property.brokerageDetails.value}%`
-                        : `₹${(property.brokerageDetails.value || 0).toLocaleString("en-IN")}`
-                      : "Zero Brokerage / Not Applicable"}
+                  {property.brokerage
+                    ? "Brokerage Applicable"
+                    : "Zero Brokerage / Not Applicable"}
                 </b>
               </div>
             )}

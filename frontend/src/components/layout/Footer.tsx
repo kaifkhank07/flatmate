@@ -22,7 +22,8 @@ export default function Footer() {
 
   const quickLinks2 = [
     { title: `${compony.email}`, href: `mailto:${compony.email}` },
-    { title: `${compony.mobile}`, href: `tel:${compony.mobile}` },
+    { title: `${compony.supportemail}`, href: `mailto:${compony.supportemail}` },
+    // { title: `${compony.mobile}`, href: `tel:${compony.mobile}` },
     { title: "Terms & Conditions", href: "/terms-conditions" },
     { title: "Privacy Policy", href: "/privacy-policy" },
     // { title: "Cities", href: "/city" },

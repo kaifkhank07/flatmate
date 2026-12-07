@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   MapPin,
+  IndianRupee,
   Tv,
   Refrigerator,
   UtensilsCrossed,
@@ -36,7 +37,7 @@ import ListingMediaGallery from "@/components/listing/shared/ListingMediaGallery
 import RichTextRenderer from "@/components/listing/shared/RichTextRenderer";
 import OwnerDetails from "./OwnerDetails";
 import StickyMobileContactAction from "./StickyMobileContactAction";
-import DetailSpecGrid, { DetailSpecItem } from "./DetailSpecGrid";
+import DetailSpecGrid, { DetailSpecItem, SpecSectionHeading } from "./DetailSpecGrid";
 
 const getAmenityIcon = (name: string) => {
   const lower = name.toLowerCase();
@@ -88,6 +89,7 @@ export default function FlatmateRequirementPropertyDetails({
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
   const [wishlistMessage, setWishlistMessage] = useState<string | null>(null);
+  const [isRentalSpecsExpanded, setIsRentalSpecsExpanded] = useState(false);
 
   const detailsSentinelRef = useRef<HTMLDivElement>(null);
 
@@ -264,7 +266,7 @@ export default function FlatmateRequirementPropertyDetails({
   ];
 
   return (
-    <section className="w-full py-6 md:py-8 lg:py-12 px-4 sm:px-6 lg:px-16 overflow-hidden">
+    <section className="w-full py-4 md:py-6 lg:py-8 px-4 sm:px-6 lg:px-16 overflow-hidden">
       {/* Top Image Gallery */}
       {/* {imageList.length > 0 && (
         <div className="w-full max-w-8xl 3xl:max-w-[1450px] mx-auto mb-6 sm:mb-8 md:mb-10">
@@ -272,8 +274,8 @@ export default function FlatmateRequirementPropertyDetails({
         </div>
       )} */}
 
-      <div className="w-full max-w-8xl 3xl:max-w-[1450px] mx-auto rounded-[32px] sm:rounded-[40px] border-1 border-gray-200 drop-shadow-md p-6 sm:p-10 md:p-14 transition-all bg-white overflow-hidden">
-        <div className="flex flex-col lg:flex-row items-center md:items-start gap-8 md:gap-14 lg:gap-16 w-full min-w-0">
+      <div className="w-full max-w-8xl 3xl:max-w-[1450px] mx-auto rounded-[32px] sm:rounded-[40px] border-1 border-gray-200 drop-shadow-md p-5 sm:p-7 md:p-9 lg:p-10 transition-all bg-white overflow-hidden">
+        <div className="flex flex-col lg:flex-row items-center md:items-start gap-6 md:gap-8 lg:gap-10 w-full min-w-0">
 
           {/* LEFT SIDE / TOP (Mobile): Creator Avatar & Action Buttons */}
           <OwnerDetails
@@ -290,18 +292,20 @@ export default function FlatmateRequirementPropertyDetails({
           />
 
           {/* RIGHT SIDE: Flatmate Requirement Info */}
-          <div className="flex-1 w-full min-w-0 space-y-7 sm:space-y-8 md:space-y-10">
+          <div className="flex-1 w-full min-w-0 space-y-5 sm:space-y-6 md:space-y-7">
             {/* SECTION 1: REQUIREMENT OVERVIEW */}
-            <div className="space-y-4">
+            <hr className="lg:hidden border-gray-200 border-t my-1.5 sm:my-2" />
+
+            <div className="space-y-3 sm:space-y-3.5 min-w-0">
               <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
                 REQUIREMENT OVERVIEW
               </h3>
 
               {/* Header */}
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
+              <div className="relative flex items-start justify-between gap-4 min-w-0">
+                <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-3 flex-wrap">
-                    <h2 className="text-black text-xl sm:text-2xl md:text-3xl font-regular">
+                    <h2 className="text-black text-xl sm:text-2xl md:text-3xl font-regular break-words">
                       {postTitle}
                     </h2>
                     {/* {listing.postedBy && (
@@ -310,14 +314,31 @@ export default function FlatmateRequirementPropertyDetails({
                       </span>
                     )} */}
                   </div>
-                  <p className="text-gray-500 text-sm sm:text-base font-regular">
+                  <p className="text-gray-500 text-sm sm:text-base font-regular break-words">
                     {categoryHeader}
                   </p>
+
+                  {/* <div className="inline-flex items-center gap-2 mt-2 px-3.5 py-2.5 rounded-full bg-blue-50 border border-blue-200 text-brand-blue">
+                    <span className="text-base sm:text-lg lg:text-xl font-medium leading-none">
+                      Approx.
+                    </span>
+                    <span className="w-5 h-5 flex items-center justify-center shrink-0 rounded-full border-[1.75px] border-brand-blue">
+                      <IndianRupee size={12} strokeWidth={2.5} className="text-brand-blue" />
+                    </span>
+                    <span className="text-base sm:text-lg lg:text-xl font-medium leading-none">
+                      {rentFormatted}
+                    </span>
+                    {rentVal > 0 && (
+                      <span className="text-xs sm:text-sm font-medium leading-none">
+                        / Month
+                      </span>
+                    )}
+                  </div> */}
                 </div>
 
                 {/* Wishlist Button */}
                 {!isOwner && (
-                  <div className="relative shrink-0 pt-1">
+                  <div className="absolute right-0 bottom-1 shrink-0">
                     <button
                       type="button"
                       onClick={handleToggleWishlist}
@@ -344,12 +365,12 @@ export default function FlatmateRequirementPropertyDetails({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:gap-6 pt-1">
-                <div>
+              <div className="grid grid-cols-1 gap-3 sm:gap-4 pt-0.5 min-w-0">
+                <div className="min-w-0">
                   <span className="block text-gray-500 text-xs sm:text-sm font-medium">Location</span>
-                  <div className="flex items-start gap-1.5 text-gray-800 text-sm sm:text-base font-medium mt-1">
+                  <div className="flex items-start gap-1.5 text-gray-800 text-sm sm:text-base font-medium mt-0.5 min-w-0">
                     <MapPin className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                    <span>{locationText}</span>
+                    <span className="break-words min-w-0">{locationText}</span>
                   </div>
                 </div>
 
@@ -360,56 +381,67 @@ export default function FlatmateRequirementPropertyDetails({
               </div>
             </div>
 
-            <hr className="border-gray-200 border-t my-4" />
-
-            {/* Sentinel for sticky mobile contact action */}
-            <div ref={detailsSentinelRef} className="h-0 w-full pointer-events-none" />
+            <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
 
             {/* SECTION 2: RENTAL SPECIFICATIONS */}
-            <div className="space-y-4">
-              <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                RENTAL SPECIFICATIONS
-              </h3>
+            <div className="relative min-w-0">
+              {/* Sentinel for sticky mobile contact action */}
+              <div ref={detailsSentinelRef} className="lg:hidden absolute top-0 left-0 h-0 w-full pointer-events-none" />
 
-              <DetailSpecGrid items={rentalSpecItems} />
+              <div className="space-y-3 sm:space-y-3.5 min-w-0">
+                <SpecSectionHeading
+                  title="RENTAL SPECIFICATIONS"
+                  itemCount={rentalSpecItems.length}
+                  isExpanded={isRentalSpecsExpanded}
+                  onToggle={() => setIsRentalSpecsExpanded((prev) => !prev)}
+                  ariaLabelPrefix="rental specifications"
+                />
+
+                <DetailSpecGrid
+                  items={rentalSpecItems}
+                  mobileExpanded={isRentalSpecsExpanded}
+                />
+              </div>
             </div>
 
-            <hr className="border-gray-200 border-t my-4" />
+            <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
 
             {/* SECTION 3: PREFERENCES */}
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-3.5">
               <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
                 PREFERENCES
               </h3>
 
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 pt-1">
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 pt-0.5">
                 <div>
                   <span className="block text-gray-500 text-xs sm:text-sm font-medium">Gender Preference</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">{genderPreference}</p>
+                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-0.5">{genderPreference}</p>
                 </div>
 
                 <div>
                   <span className="block text-gray-500 text-xs sm:text-sm font-medium">Occupation Preference</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">{occupationPreference}</p>
+                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-0.5">{occupationPreference}</p>
                 </div>
               </div>
 
+              <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
+
               {/* Description */}
-              <div className="space-y-2 pt-2 min-w-0">
+              <div className="space-y-1.5 pt-1 min-w-0">
                 <span className="block text-gray-500 text-xs sm:text-sm font-medium">Description</span>
-                <div className="mt-1 min-w-0 break-words">
+                <div className="mt-0.5 min-w-0 break-words">
                   <RichTextRenderer content={description} />
                 </div>
               </div>
 
               {/* Lifestyle Preferences */}
               {preferencesList.length > 0 && (
-                <div className="space-y-3 pt-2">
+                <div className="space-y-2 pt-1">
                   <span className="block text-gray-500 text-xs sm:text-sm font-medium">
                     Lifestyle Preferences ({preferencesList.length} selected)
                   </span>
 
-                  <div className="flex flex-wrap items-start gap-x-3 gap-y-5 sm:gap-x-6 sm:gap-y-8 pt-1">
+                  <div className="flex flex-wrap items-start gap-x-3 gap-y-4 sm:gap-x-5 sm:gap-y-6 pt-0.5">
                     {preferencesList.map((pref, idx) => (
                       <div
                         key={pref._id || idx}
@@ -447,7 +479,7 @@ export default function FlatmateRequirementPropertyDetails({
                 <hr className="border-gray-200 border-t my-4" />
                 <div className="space-y-4">
                   <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                    MEDIA ASSETS MANAGEMENT
+                    Property Gallery
                   </h3>
                   <p className="text-gray-500 text-xs sm:text-sm">
                     Photos uploaded for this requirement ({imageList.length})
@@ -459,8 +491,8 @@ export default function FlatmateRequirementPropertyDetails({
             {/* Contact Action & Report Footer */}
             {!isOwner && (
               <>
-                <hr className="border-gray-200 border-t my-4" />
-                <div className="pt-2 text-base sm:text-lg lg:text-xl font-semibold text-gray-900 flex items-center gap-1.5 flex-wrap">
+                <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
+                <div className="pt-1 text-base sm:text-lg lg:text-xl font-semibold text-gray-900 flex items-center gap-1.5 flex-wrap">
                   <span>Found Wrong Information?</span>
                   <button
                     type="button"

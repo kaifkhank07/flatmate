@@ -1,6 +1,39 @@
 import { z } from 'zod';
 import { Types } from 'mongoose';
 
+const DATE_FILTER_PRESETS = new Set([
+  'immediately',
+  'immediate',
+  'within_15_days',
+  '15_days',
+  'within_30_days',
+  '30_days',
+  'flexible',
+  'all',
+]);
+
+const isValidDateFilterParam = (val?: string): boolean => {
+  if (!val || val.trim() === '') return true;
+  const normalized = val.trim().toLowerCase().replace(/\s+/g, '_');
+  return DATE_FILTER_PRESETS.has(normalized) || !isNaN(Date.parse(val));
+};
+
+const VALID_OCCUPANCY_PARAMS = new Set([
+  'single',
+  'shared',
+  'any',
+  'all',
+  'private_room',
+  'shared_room',
+  'any_available',
+]);
+
+const isValidOccupancyParam = (val?: string): boolean => {
+  if (!val || val.trim() === '') return true;
+  const normalized = val.trim().toLowerCase().replace(/\s+/g, '_');
+  return VALID_OCCUPANCY_PARAMS.has(normalized);
+};
+
 export const getListingsQuerySchema = z.object({
   query: z
     .object({
@@ -157,17 +190,31 @@ export const getListingsQuerySchema = z.object({
         ])
         .optional(),
 
+      occupancy: z
+        .string()
+        .optional()
+        .refine(isValidOccupancyParam, {
+          message: 'Invalid occupancy parameter. Must be one of: single, shared, any, all',
+        }),
+
+      occupancyPreference: z
+        .string()
+        .optional()
+        .refine(isValidOccupancyParam, {
+          message: 'Invalid occupancyPreference parameter. Must be one of: single, shared, any, all',
+        }),
+
       moveInDate: z
         .string()
         .optional()
-        .refine((val) => !val || !isNaN(Date.parse(val)), {
+        .refine(isValidDateFilterParam, {
           message: 'Invalid moveInDate date format',
         }),
 
       availableFrom: z
         .string()
         .optional()
-        .refine((val) => !val || !isNaN(Date.parse(val)), {
+        .refine(isValidDateFilterParam, {
           message: 'Invalid availableFrom date format',
         }),
 

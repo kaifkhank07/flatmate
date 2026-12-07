@@ -6,6 +6,8 @@ import {
   GenderFilter,
   ListingSortOption,
   FurnishingType,
+  DateFilterOption,
+  OccupancyFilterOption,
 } from "@/types/listing";
 import {
   Home,
@@ -19,6 +21,8 @@ import {
   ArrowUpDown,
   Armchair,
   IndianRupee,
+  Calendar,
+  DoorOpen,
   RotateCcw,
   Check,
 } from "lucide-react";
@@ -57,6 +61,12 @@ interface ListingFilterBarProps {
   selectedBhk?: string;
   onSelectBhk?: (bhk: string) => void;
 
+  selectedDate?: DateFilterOption;
+  onSelectDate?: (date: DateFilterOption) => void;
+
+  selectedOccupancy?: OccupancyFilterOption;
+  onSelectOccupancy?: (occupancy: OccupancyFilterOption) => void;
+
   minBudget?: number;
   maxBudget?: number;
   onApplyBudget: (min?: number, max?: number) => void;
@@ -69,6 +79,255 @@ interface ListingFilterBarProps {
 
   onResetFilters?: () => void;
   hasActiveFilters?: boolean;
+}
+
+const BUDGET_SLIDER_MIN = 0;
+const BUDGET_SLIDER_MAX = 100000;
+const BUDGET_SLIDER_STEP = 1000;
+
+interface BudgetRangeSliderProps {
+  localMin: string;
+  localMax: string;
+  onChangeMin: (nextValue: string) => void;
+  onChangeMax: (nextValue: string) => void;
+  formatAmount: (val: number) => string;
+}
+
+const SLIDER_THUMB_CLASS =
+  "pointer-events-none appearance-none bg-transparent absolute inset-0 w-full h-full m-0 cursor-pointer focus:outline-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#0066FF] [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:active:cursor-grabbing [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110 [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:appearance-none [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[#0066FF] [&::-moz-range-thumb]:shadow-sm [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:active:cursor-grabbing";
+
+function BudgetRangeSlider({
+  localMin,
+  localMax,
+  onChangeMin,
+  onChangeMax,
+  formatAmount,
+}: BudgetRangeSliderProps) {
+  const parsedMin = localMin.trim() !== "" ? Number(localMin.trim()) : undefined;
+  const parsedMax = localMax.trim() !== "" ? Number(localMax.trim()) : undefined;
+
+  const validMin =
+    parsedMin !== undefined && Number.isFinite(parsedMin) && parsedMin >= 0
+      ? parsedMin
+      : undefined;
+  const validMax =
+    parsedMax !== undefined && Number.isFinite(parsedMax) && parsedMax >= 0
+      ? parsedMax
+      : undefined;
+
+  const sliderMinVal = Math.min(
+    Math.max(validMin ?? BUDGET_SLIDER_MIN, BUDGET_SLIDER_MIN),
+    BUDGET_SLIDER_MAX
+  );
+  const rawSliderMaxVal = Math.min(
+    Math.max(validMax ?? BUDGET_SLIDER_MAX, BUDGET_SLIDER_MIN),
+    BUDGET_SLIDER_MAX
+  );
+  const sliderMaxVal = Math.max(rawSliderMaxVal, sliderMinVal);
+
+  const span = BUDGET_SLIDER_MAX - BUDGET_SLIDER_MIN;
+  const minPercent = ((sliderMinVal - BUDGET_SLIDER_MIN) / span) * 100;
+  const maxPercent = ((sliderMaxVal - BUDGET_SLIDER_MIN) / span) * 100;
+
+  let rangePreviewText = "Any Budget";
+  if (validMin !== undefined && validMax !== undefined) {
+    rangePreviewText = `${formatAmount(validMin)} - ${formatAmount(validMax)}`;
+  } else if (validMin !== undefined) {
+    rangePreviewText = `${formatAmount(validMin)}+`;
+  } else if (validMax !== undefined) {
+    rangePreviewText = `Up to ${formatAmount(validMax)}`;
+  }
+
+  return (
+    <div className="pt-1 space-y-2">
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="font-medium text-gray-400">Budget Range</span>
+        <span className="font-semibold text-[#0066FF]">{rangePreviewText}</span>
+      </div>
+
+      <div className="relative h-6 flex items-center select-none">
+        <div className="relative w-full h-1.5 rounded-full bg-gray-200 pointer-events-none">
+          <div
+            className="absolute top-0 bottom-0 rounded-full bg-[#0066FF]"
+            style={{
+              left: `${minPercent}%`,
+              right: `${100 - maxPercent}%`,
+            }}
+          />
+        </div>
+
+        <input
+          type="range"
+          min={BUDGET_SLIDER_MIN}
+          max={BUDGET_SLIDER_MAX}
+          step={BUDGET_SLIDER_STEP}
+          value={sliderMinVal}
+          aria-label="Minimum Monthly Budget"
+          onChange={(e) => {
+            const nextMin = Math.min(Number(e.target.value), sliderMaxVal);
+            onChangeMin(nextMin <= BUDGET_SLIDER_MIN ? "" : String(nextMin));
+          }}
+          className={`${SLIDER_THUMB_CLASS} ${
+            sliderMinVal >= BUDGET_SLIDER_MAX - BUDGET_SLIDER_STEP ? "z-30" : "z-20"
+          }`}
+        />
+
+        <input
+          type="range"
+          min={BUDGET_SLIDER_MIN}
+          max={BUDGET_SLIDER_MAX}
+          step={BUDGET_SLIDER_STEP}
+          value={sliderMaxVal}
+          aria-label="Maximum Monthly Budget"
+          onChange={(e) => {
+            const nextMax = Math.max(Number(e.target.value), sliderMinVal);
+            onChangeMax(nextMax >= BUDGET_SLIDER_MAX ? "" : String(nextMax));
+          }}
+          className={`${SLIDER_THUMB_CLASS} z-20`}
+        />
+      </div>
+
+      <div className="flex items-center justify-between text-[10px] font-medium text-gray-400">
+        <span>₹0</span>
+        <span>₹50k</span>
+        <span>₹1L+</span>
+      </div>
+    </div>
+  );
+}
+
+interface FilterOptionItem<T extends string> {
+  label: string;
+  value: T;
+}
+
+interface ResponsiveFilterDropdownProps<T extends string> {
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  isActive: boolean;
+  buttonLabel: string;
+  heading: string;
+  icon: React.ReactNode;
+  activeIcon: React.ReactNode;
+  options: FilterOptionItem<T>[];
+  selectedValue: T;
+  onSelect: (val: T) => void;
+}
+
+function ResponsiveFilterDropdown<T extends string>({
+  containerRef,
+  isOpen,
+  onToggle,
+  onClose,
+  isActive,
+  buttonLabel,
+  heading,
+  icon,
+  activeIcon,
+  options,
+  selectedValue,
+  onSelect,
+}: ResponsiveFilterDropdownProps<T>) {
+  return (
+    <div className="relative shrink-0" ref={containerRef}>
+      <button
+        type="button"
+        onClick={onToggle}
+        className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${
+          isActive
+            ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
+            : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
+        }`}
+      >
+        {isActive ? activeIcon : icon}
+        <span>{buttonLabel}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {/* Desktop Dropdown */}
+      {isOpen && (
+        <div className="hidden lg:block absolute left-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-1.5 z-50">
+          <div className="px-3 py-1.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+            {heading}
+          </div>
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => {
+                onSelect(opt.value);
+                onClose();
+              }}
+              className={`w-full text-left px-4 py-2 text-xs sm:text-sm transition-colors cursor-pointer ${
+                selectedValue === opt.value
+                  ? "bg-blue-50 text-[#0066FF] font-semibold"
+                  : "text-gray-700 hover:bg-gray-50"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Mobile & Tablet Modal Dialog */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-end justify-center lg:hidden bg-black/50 backdrop-blur-xs p-0"
+          onClick={onClose}
+        >
+          <div
+            className="w-full sm:max-w-md bg-white rounded-t-3xl rounded-b-none p-5 pb-28 max-h-[85vh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-2">
+              <div className="flex items-center gap-2">
+                {activeIcon}
+                <h3 className="text-base font-semibold text-gray-900">
+                  {heading}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="divide-y divide-gray-50 py-1">
+              {options.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    onSelect(opt.value);
+                    onClose();
+                  }}
+                  className={`w-full flex items-center justify-between py-3.5 px-3 text-sm font-medium rounded-xl transition-colors cursor-pointer ${
+                    selectedValue === opt.value
+                      ? "bg-blue-50 text-[#0066FF] font-semibold"
+                      : "text-gray-700 hover:bg-gray-50"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {selectedValue === opt.value && (
+                    <Check className="w-4 h-4 text-[#0066FF]" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function ListingFilterBar({
@@ -86,6 +345,10 @@ export default function ListingFilterBar({
   onSelectPropertyType,
   selectedBhk = "all",
   onSelectBhk,
+  selectedDate = "flexible",
+  onSelectDate,
+  selectedOccupancy = "all",
+  onSelectOccupancy,
   minBudget,
   maxBudget,
   onApplyBudget,
@@ -104,6 +367,20 @@ export default function ListingFilterBar({
   const [propertyTypeOpen, setPropertyTypeOpen] = useState(false);
   const [bhkOpen, setBhkOpen] = useState(false);
   const [genderOpen, setGenderOpen] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
+  const [occupancyOpen, setOccupancyOpen] = useState(false);
+
+  const closeAllMenus = (except?: string) => {
+    if (except !== "category") setCategoryOpen(false);
+    if (except !== "sort") setSortOpen(false);
+    if (except !== "budget") setBudgetOpen(false);
+    if (except !== "furnishing") setFurnishingOpen(false);
+    if (except !== "propertyType") setPropertyTypeOpen(false);
+    if (except !== "bhk") setBhkOpen(false);
+    if (except !== "gender") setGenderOpen(false);
+    if (except !== "date") setDateOpen(false);
+    if (except !== "occupancy") setOccupancyOpen(false);
+  };
 
   // Local state for budget inputs
   const [localMin, setLocalMin] = useState<string>(
@@ -133,6 +410,8 @@ export default function ListingFilterBar({
   const propertyTypeRef = useRef<HTMLDivElement>(null);
   const bhkRef = useRef<HTMLDivElement>(null);
   const genderRef = useRef<HTMLDivElement>(null);
+  const dateRef = useRef<HTMLDivElement>(null);
+  const occupancyRef = useRef<HTMLDivElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const categories: {
@@ -233,6 +512,34 @@ export default function ListingFilterBar({
   const genderOptions: GenderFilter[] = ["All", "Male", "Female", "Any"];
   const tenantOptions: string[] = ["All", "Bachelor's", "Family", "Anyone"];
 
+  const dateOptions: FilterOptionItem<DateFilterOption>[] = [
+    { label: "Immediately", value: "immediately" },
+    { label: "Within 15 Days", value: "within_15_days" },
+    { label: "Within 30 Days", value: "within_30_days" },
+    { label: "Flexible", value: "flexible" },
+  ];
+
+  const dateLabels: Record<DateFilterOption, string> = {
+    immediately: "Immediately",
+    within_15_days: "Within 15 Days",
+    within_30_days: "Within 30 Days",
+    flexible: "Move-in Date",
+  };
+
+  const occupancyOptions: FilterOptionItem<OccupancyFilterOption>[] = [
+    { label: "All", value: "all" },
+    { label: "Private Room", value: "single" },
+    { label: "Shared Room", value: "shared" },
+    { label: "Any Available", value: "any" },
+  ];
+
+  const occupancyLabels: Record<OccupancyFilterOption, string> = {
+    all: "Occupancy",
+    single: "Private Room",
+    shared: "Shared Room",
+    any: "Any Available",
+  };
+
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node;
@@ -261,6 +568,12 @@ export default function ListingFilterBar({
       if (genderRef.current && !genderRef.current.contains(target)) {
         setGenderOpen(false);
       }
+      if (dateRef.current && !dateRef.current.contains(target)) {
+        setDateOpen(false);
+      }
+      if (occupancyRef.current && !occupancyRef.current.contains(target)) {
+        setOccupancyOpen(false);
+      }
       if (
         searchContainerRef.current &&
         !searchContainerRef.current.contains(target)
@@ -272,10 +585,12 @@ export default function ListingFilterBar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Close property type and BHK dropdowns when category changes
+  // Close property type, BHK, furnishing, and occupancy dropdowns when category changes
   useEffect(() => {
     setPropertyTypeOpen(false);
     setBhkOpen(false);
+    setFurnishingOpen(false);
+    setOccupancyOpen(false);
   }, [selectedCategory]);
 
   // Google Places Autocomplete search on user typing
@@ -351,47 +666,28 @@ export default function ListingFilterBar({
     budgetButtonText = `Up to ${formatAmount(maxBudget)}`;
   }
 
-  const budgetPresets: {
-    label: string;
-    mobileLabel: string;
-    min?: number;
-    max?: number;
-  }[] = [
-      { label: "Under ₹10k", mobileLabel: "Under ₹10,000", max: 10000 },
-      { label: "₹10k - ₹20k", mobileLabel: "₹10,000 - ₹20,000", min: 10000, max: 20000 },
-      { label: "₹20k - ₹35k", mobileLabel: "₹20,000 - ₹35,000", min: 20000, max: 35000 },
-      { label: "Above ₹35k", mobileLabel: "Above ₹35,000", min: 35000 },
-    ];
-
-  const isBudgetPresetActive = (presetMin?: number, presetMax?: number) =>
-    minBudget === presetMin && maxBudget === presetMax;
-
-  // Budget preset chip click handler
-  const handlePresetBudget = (presetMin?: number, presetMax?: number) => {
-    setLocalMin(presetMin !== undefined ? String(presetMin) : "");
-    setLocalMax(presetMax !== undefined ? String(presetMax) : "");
-    onApplyBudget(presetMin, presetMax);
-    setBudgetOpen(false);
-  };
-
-  // Budget apply action
   const handleBudgetSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const parsedMin = localMin.trim() !== "" ? parseFloat(localMin.trim()) : undefined;
     const parsedMax = localMax.trim() !== "" ? parseFloat(localMax.trim()) : undefined;
+    const validMin =
+      parsedMin !== undefined && Number.isFinite(parsedMin) && parsedMin >= 0
+        ? parsedMin
+        : undefined;
+    const validMax =
+      parsedMax !== undefined && Number.isFinite(parsedMax) && parsedMax >= 0
+        ? parsedMax
+        : undefined;
 
     if (
-      parsedMin !== undefined &&
-      parsedMax !== undefined &&
-      parsedMin > parsedMax
+      validMin !== undefined &&
+      validMax !== undefined &&
+      validMin > validMax
     ) {
       return;
     }
 
-    onApplyBudget(
-      parsedMin !== undefined && !isNaN(parsedMin) ? parsedMin : undefined,
-      parsedMax !== undefined && !isNaN(parsedMax) ? parsedMax : undefined
-    );
+    onApplyBudget(validMin, validMax);
     setBudgetOpen(false);
   };
 
@@ -442,12 +738,7 @@ export default function ListingFilterBar({
               type="button"
               onClick={() => {
                 setSortOpen(!sortOpen);
-                setCategoryOpen(false);
-                setBudgetOpen(false);
-                setFurnishingOpen(false);
-                setPropertyTypeOpen(false);
-                setBhkOpen(false);
-                setGenderOpen(false);
+                closeAllMenus("sort");
               }}
               className="bg-[#0066FF] hover:bg-blue-700 text-white text-xs sm:text-sm font-medium px-4 py-2 sm:px-5 sm:py-2.5 rounded-full flex items-center gap-2 cursor-pointer transition-colors shadow-sm whitespace-nowrap"
             >
@@ -550,12 +841,7 @@ export default function ListingFilterBar({
               type="button"
               onClick={() => {
                 setCategoryOpen(!categoryOpen);
-                setSortOpen(false);
-                setBudgetOpen(false);
-                setFurnishingOpen(false);
-                setPropertyTypeOpen(false);
-                setBhkOpen(false);
-                setGenderOpen(false);
+                closeAllMenus("category");
               }}
               className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedCategory !== "All"
                 ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
@@ -653,10 +939,7 @@ export default function ListingFilterBar({
               type="button"
               onClick={() => {
                 setBudgetOpen(!budgetOpen);
-                setCategoryOpen(false);
-                setSortOpen(false);
-                setFurnishingOpen(false);
-                setGenderOpen(false);
+                closeAllMenus("budget");
               }}
               className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${isBudgetActive
                 ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
@@ -738,30 +1021,14 @@ export default function ListingFilterBar({
                     </p>
                   )}
 
-                  {/* Quick Budget Presets */}
-                  <div className="pt-1">
-                    <p className="text-[11px] font-medium text-gray-400 mb-1.5">
-                      Quick Ranges
-                    </p>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {budgetPresets.map((preset) => {
-                        const active = isBudgetPresetActive(preset.min, preset.max);
-                        return (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() => handlePresetBudget(preset.min, preset.max)}
-                            className={`px-2.5 py-1 text-[11px] rounded-md transition-colors text-center cursor-pointer border ${active
-                              ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
-                              : "bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-600 border-gray-100"
-                              }`}
-                          >
-                            {preset.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  {/* Dual-Thumb Budget Range Slider */}
+                  <BudgetRangeSlider
+                    localMin={localMin}
+                    localMax={localMax}
+                    onChangeMin={setLocalMin}
+                    onChangeMax={setLocalMax}
+                    formatAmount={formatAmount}
+                  />
 
                   <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
                     <button
@@ -859,30 +1126,14 @@ export default function ListingFilterBar({
                       </p>
                     )}
 
-                    {/* Quick Budget Presets on Mobile/Tablet */}
-                    <div>
-                      <p className="text-xs font-medium text-gray-400 mb-2">
-                        Quick Ranges
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {budgetPresets.map((preset) => {
-                          const active = isBudgetPresetActive(preset.min, preset.max);
-                          return (
-                            <button
-                              key={preset.mobileLabel}
-                              type="button"
-                              onClick={() => handlePresetBudget(preset.min, preset.max)}
-                              className={`py-2.5 px-3 text-xs rounded-xl font-medium border text-center cursor-pointer transition-colors ${active
-                                ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
-                                : "bg-gray-50 hover:bg-blue-50 hover:text-[#0066FF] text-gray-700 border-gray-100"
-                                }`}
-                            >
-                              {preset.mobileLabel}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    {/* Dual-Thumb Budget Range Slider on Mobile/Tablet */}
+                    <BudgetRangeSlider
+                      localMin={localMin}
+                      localMax={localMax}
+                      onChangeMin={setLocalMin}
+                      onChangeMax={setLocalMax}
+                      formatAmount={formatAmount}
+                    />
 
                     <div className="flex items-center gap-2 pt-3 border-t border-gray-100">
                       {isBudgetActive && (
@@ -908,16 +1159,14 @@ export default function ListingFilterBar({
             )}
           </div>
 
-          {/* 3. Furnishing Dropdown */}
+          {/* 3. Furnishing Dropdown (hidden for Flatmate category) */}
+          {selectedCategory !== "Flatmate" && (
           <div className="relative shrink-0" ref={furnishingRef}>
             <button
               type="button"
               onClick={() => {
                 setFurnishingOpen(!furnishingOpen);
-                setCategoryOpen(false);
-                setSortOpen(false);
-                setBudgetOpen(false);
-                setGenderOpen(false);
+                closeAllMenus("furnishing");
               }}
               className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedFurnishing !== "all"
                 ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
@@ -1009,6 +1258,7 @@ export default function ListingFilterBar({
               </div>
             )}
           </div>
+          )}
 
           {/* Property Type Dropdown */}
           {onSelectPropertyType && selectedCategory === "Property" && (
@@ -1017,12 +1267,7 @@ export default function ListingFilterBar({
                 type="button"
                 onClick={() => {
                   setPropertyTypeOpen(!propertyTypeOpen);
-                  setCategoryOpen(false);
-                  setSortOpen(false);
-                  setBudgetOpen(false);
-                  setFurnishingOpen(false);
-                  setBhkOpen(false);
-                  setGenderOpen(false);
+                  closeAllMenus("propertyType");
                 }}
                 className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedPropertyType !== "all"
                   ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
@@ -1123,12 +1368,7 @@ export default function ListingFilterBar({
                 type="button"
                 onClick={() => {
                   setBhkOpen(!bhkOpen);
-                  setCategoryOpen(false);
-                  setSortOpen(false);
-                  setBudgetOpen(false);
-                  setFurnishingOpen(false);
-                  setPropertyTypeOpen(false);
-                  setGenderOpen(false);
+                  closeAllMenus("bhk");
                 }}
                 className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedBhk !== "all"
                   ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
@@ -1230,12 +1470,7 @@ export default function ListingFilterBar({
                   type="button"
                   onClick={() => {
                     setGenderOpen(!genderOpen);
-                    setCategoryOpen(false);
-                    setSortOpen(false);
-                    setBudgetOpen(false);
-                    setFurnishingOpen(false);
-                    setPropertyTypeOpen(false);
-                    setBhkOpen(false);
+                    closeAllMenus("gender");
                   }}
                   className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedTenantPreference && selectedTenantPreference !== "All"
                     ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
@@ -1259,12 +1494,7 @@ export default function ListingFilterBar({
                   type="button"
                   onClick={() => {
                     setGenderOpen(!genderOpen);
-                    setCategoryOpen(false);
-                    setSortOpen(false);
-                    setBudgetOpen(false);
-                    setFurnishingOpen(false);
-                    setPropertyTypeOpen(false);
-                    setBhkOpen(false);
+                    closeAllMenus("gender");
                   }}
                   className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedGender !== "All"
                     ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"
@@ -1407,18 +1637,56 @@ export default function ListingFilterBar({
             </div>
           )}
 
+          {/* Move-in Date Dropdown (Available for all listing types) */}
+          {onSelectDate && (
+            <ResponsiveFilterDropdown
+              containerRef={dateRef}
+              isOpen={dateOpen}
+              onToggle={() => {
+                setDateOpen(!dateOpen);
+                closeAllMenus("date");
+              }}
+              onClose={() => setDateOpen(false)}
+              isActive={selectedDate !== "flexible"}
+              buttonLabel={dateLabels[selectedDate] || "Move-in Date"}
+              heading="Move-in Date"
+              icon={<Calendar className="w-3.5 h-3.5 text-gray-500 shrink-0" />}
+              activeIcon={<Calendar className="w-3.5 h-3.5 text-[#0066FF] shrink-0" />}
+              options={dateOptions}
+              selectedValue={selectedDate}
+              onSelect={onSelectDate}
+            />
+          )}
+
+          {/* Occupancy Dropdown (Flatmate Requirement categories only: Flat & Flatmate) */}
+          {onSelectOccupancy &&
+            (selectedCategory === "Flat" || selectedCategory === "Flatmate") && (
+              <ResponsiveFilterDropdown
+                containerRef={occupancyRef}
+                isOpen={occupancyOpen}
+                onToggle={() => {
+                  setOccupancyOpen(!occupancyOpen);
+                  closeAllMenus("occupancy");
+                }}
+                onClose={() => setOccupancyOpen(false)}
+                isActive={selectedOccupancy !== "all"}
+                buttonLabel={occupancyLabels[selectedOccupancy] || "Occupancy"}
+                heading="Occupancy"
+                icon={<DoorOpen className="w-3.5 h-3.5 text-gray-500 shrink-0" />}
+                activeIcon={<DoorOpen className="w-3.5 h-3.5 text-[#0066FF] shrink-0" />}
+                options={occupancyOptions}
+                selectedValue={selectedOccupancy}
+                onSelect={onSelectOccupancy}
+              />
+            )}
+
           {/* Mobile Sorting Filter Pill */}
           <div className="relative shrink-0 md:hidden" ref={sortMobileRef}>
             <button
               type="button"
               onClick={() => {
                 setSortOpen(!sortOpen);
-                setCategoryOpen(false);
-                setBudgetOpen(false);
-                setFurnishingOpen(false);
-                setPropertyTypeOpen(false);
-                setBhkOpen(false);
-                setGenderOpen(false);
+                closeAllMenus("sort");
               }}
               className={`text-xs sm:text-sm font-medium px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full flex items-center gap-1.5 cursor-pointer transition-all border shadow-xs whitespace-nowrap ${selectedSort !== "relevance"
                 ? "bg-blue-50 text-[#0066FF] border-blue-200 font-semibold"

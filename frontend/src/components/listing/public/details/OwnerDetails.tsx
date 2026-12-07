@@ -115,7 +115,7 @@ export default function OwnerDetails({
 
   return (
     <>
-      <div className="flex flex-row lg:flex-col items-center gap-3 sm:gap-5 lg:gap-4 shrink-0 w-full lg:w-64 pb-5 lg:pb-0 border-b border-gray-100 lg:border-b-0">
+      <div className="flex flex-row lg:flex-col items-center gap-3 sm:gap-5 lg:gap-4 shrink-0 w-full lg:w-64">
         {/* Avatar */}
         <div className="relative w-16 h-16 sm:w-20 sm:h-20 lg:w-56 lg:h-56 rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-[#3BB799] shadow-inner">
           {userImage ? (
@@ -142,9 +142,9 @@ export default function OwnerDetails({
           {/* Occupation & Gender - Mobile */}
           <div className="w-full flex sm:hidden items-center justify-between gap-2">
             <div className="flex items-center flex-wrap gap-1.5 min-w-0 text-xs text-gray-600">
-              {occupation && <span>{occupation}</span>}
+              {occupation && <span className="capitalize">{occupation}</span>}
               {occupation && gender && <span className="text-gray-400">|</span>}
-              {gender && <span>{gender}</span>}
+              {gender && <span className="capitalize">{gender}</span>}
             </div>
 
             {!isOwner && (
@@ -175,14 +175,14 @@ export default function OwnerDetails({
             {occupation && (
               <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-700">
                 <BriefcaseBusiness className="w-4 h-4 text-gray-400 shrink-0" />
-                <span>{occupation}</span>
+                <span className="capitalize">{occupation}</span>
               </div>
             )}
 
             {gender && (
               <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-700">
                 <Venus className="w-4 h-4 text-gray-400 shrink-0" />
-                <span>{gender}</span>
+                <span className="capitalize">{gender}</span>
               </div>
             )}
 

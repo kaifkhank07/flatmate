@@ -43,6 +43,12 @@ export default function ListingCard({
   const isProperty = item.sourceType === "property" || item.category === "Property";
   const isFlatmateRequirement = item.sourceType === "flatmate_requirement";
   const isPostTypePartner = item.postType === "partner";
+  const isFlatmateCategory =
+    (isFlatmateRequirement && !isPostTypePartner) || item.category === "Flatmate";
+
+  const showBhkBadge = isProperty && Boolean(item.bhk);
+  const showFurnishingBadge = !isFlatmateCategory && Boolean(item.furnishing);
+  const showDateBadge = Boolean(item.availableFrom);
 
   // Format occupation display (e.g. "working_professional" -> "Working Professional")
   const formatOccupation = (occ?: string): string => {
@@ -130,42 +136,23 @@ export default function ListingCard({
 
         {/* Badges row with fixed height for consistent card height across all listing types */}
         <div className="hidden lg:flex items-center gap-1.5 h-[26px] min-h-[26px] -mt-1 sm:-mt-2 overflow-hidden">
-          {item.bhk && (
+          {showBhkBadge && (
             <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] sm:text-xs font-medium border border-blue-100 shrink-0">
               {item.bhk}
             </span>
           )}
-          {item.floor && (
-            <span className="px-2 py-0.5 rounded-md bg-slate-50 text-slate-700 text-[10px] sm:text-xs font-medium border border-slate-200 shrink-0">
-              {item.floor}
-            </span>
-          )}
-          {/* {item.furnishing && (
+          {showFurnishingBadge && (
             <span className="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 text-[10px] sm:text-xs font-medium border border-purple-100 shrink-0">
               {item.furnishing}
             </span>
           )}
-          {item.postedBy && (
-            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] sm:text-xs font-medium border border-emerald-100 capitalize shrink-0">
-              By {item.postedBy}
+          {showDateBadge && (
+            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] sm:text-xs font-medium border border-emerald-100 shrink-0">
+              {isFlatmateCategory
+                ? `Move-in: ${item.availableFrom}`
+                : `Available: ${item.availableFrom}`}
             </span>
           )}
-          {item.brokerage && (
-            <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] sm:text-xs font-medium border border-amber-100 shrink-0">
-              {item.brokerage}
-            </span>
-          )} */}
-
-          {/* For flatmate requirements with no property details badges, show category badge to maintain balanced card content */}
-          {item.sourceType === "flatmate_requirement" &&
-            !item.bhk &&
-            !item.floor &&
-            !item.furnishing &&
-            !item.postedBy && (
-              <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] sm:text-xs font-medium border border-indigo-100 shrink-0">
-                {item.category || "Flatmate"} Requirement
-              </span>
-            )}
         </div>
 
         {/* Bottom Details Grid - Mobile Only */}

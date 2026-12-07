@@ -57,7 +57,7 @@ export interface UserItem {
   _id: string;
   email?: string;
   mobile?: string;
-  userType?: 'owner' | 'flatmate' | 'agent' | 'builder';
+  userType?: 'owner' | 'flatmate' | 'agent' | 'tenant';
   firstName?: string;
   lastName?: string;
 }

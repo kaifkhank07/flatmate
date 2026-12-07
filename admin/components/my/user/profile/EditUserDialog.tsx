@@ -22,7 +22,7 @@ export default function EditUserDialog({
     accountStatus: string;
     profileVerified: boolean;
     verificationStatus: string;
-    userType: "owner" | "flatmate" | "agent" | "builder";
+    userType: "owner" | "flatmate" | "agent" | "tenant";
   }>({
     accountStatus: "active",
     profileVerified: false,
@@ -37,7 +37,7 @@ export default function EditUserDialog({
         accountStatus: user.accountStatus,
         profileVerified: user.profileVerified,
         verificationStatus: user.verificationStatus || "not_submitted",
-        userType: (user.userType as "owner" | "flatmate" | "agent" | "builder") || "flatmate",
+        userType: (user.userType as "owner" | "flatmate" | "agent" | "tenant") || "flatmate",
       });
       setEditSubmitting(false);
     }
@@ -84,14 +84,14 @@ export default function EditUserDialog({
               onChange={(e) =>
                 setEditForm({
                   ...editForm,
-                  userType: e.target.value as "owner" | "flatmate" | "agent" | "builder",
+                  userType: e.target.value as "owner" | "flatmate" | "agent" | "tenant",
                 })
               }
             >
               <option value="flatmate" className="text-slate-900 bg-white">Flatmate</option>
               <option value="owner" className="text-slate-900 bg-white">Owner</option>
               <option value="agent" className="text-slate-900 bg-white">Agent</option>
-              <option value="builder" className="text-slate-900 bg-white">Builder</option>
+              <option value="tenant" className="text-slate-900 bg-white">Tenant</option>
             </select>
           </div>
 

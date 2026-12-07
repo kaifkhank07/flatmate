@@ -1,4 +1,5 @@
 import AboutHero from "@/components/about/AboutHero";
+import Founder from "@/components/about/Founder";
 import OurStory from "@/components/about/OurStory";
 import Stats from "@/components/about/Stats";
 import Faq from "@/components/ui/Faq";
@@ -10,6 +11,7 @@ export default function AboutPage() {
       <AboutHero />
       <OurStory />
       <Stats />
+      <Founder />
       <JoinCommunityBanner />
       <Faq page="about" />
     </main>

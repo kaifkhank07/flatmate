@@ -144,7 +144,7 @@ export const createProperty = async (req: Request, res: Response): Promise<Respo
       return isNaN(d.getTime()) ? undefined : d;
     };
 
-    const allowedPostedBy = ['owner', 'flatmate', 'agent', 'builder'] as const;
+    const allowedPostedBy = ['owner', 'flatmate', 'agent', 'tenant'] as const;
 
     const postedBy =
       body.postedBy !== undefined
@@ -170,14 +170,7 @@ export const createProperty = async (req: Request, res: Response): Promise<Respo
             ...(body.propertyDetails.bedrooms && { bedrooms: body.propertyDetails.bedrooms }),
           }
         : undefined,
-      brokerage: body.brokerage !== undefined ? Boolean(body.brokerage) : (body.brokerageDetails ? Boolean(body.brokerageDetails.applicable) : false),
-      brokerageDetails: body.brokerageDetails
-        ? {
-            applicable: Boolean(body.brokerageDetails.applicable),
-            ...(body.brokerageDetails.type && { type: body.brokerageDetails.type }),
-            ...(body.brokerageDetails.value !== undefined && { value: Number(body.brokerageDetails.value) }),
-          }
-        : undefined,
+      brokerage: Boolean(body.brokerage),
       postedBy,
       area: Number(typeof body.area === 'object' ? body.area?.value : body.area || 0),
       location: locationDoc._id,
@@ -545,16 +538,6 @@ export const updateProperty = async (req: Request, res: Response): Promise<Respo
     }
     if (body.brokerage !== undefined) {
       property.brokerage = Boolean(body.brokerage);
-    }
-    if (body.brokerageDetails !== undefined) {
-      property.brokerageDetails = {
-        applicable: Boolean(body.brokerageDetails.applicable),
-        ...(body.brokerageDetails.type && { type: body.brokerageDetails.type }),
-        ...(body.brokerageDetails.value !== undefined && { value: Number(body.brokerageDetails.value) }),
-      };
-      if (body.brokerage === undefined) {
-        property.brokerage = Boolean(body.brokerageDetails.applicable);
-      }
     }
     if (body.tenantPreference !== undefined) {
       property.tenantPreference = body.tenantPreference;

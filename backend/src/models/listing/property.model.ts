@@ -32,13 +32,7 @@ export interface IPropertyDetails {
   bedrooms?: BedroomConfiguration;
 }
 
-export interface IBrokerageDetails {
-  applicable: boolean;
-  type?: 'fixed' | 'percentage';
-  value?: number;
-}
-
-export type PropertyPostedBy = 'owner' | 'flatmate' | 'agent' | 'builder';
+export type PropertyPostedBy = 'owner' | 'flatmate' | 'agent' | 'tenant';
 
 export type FurnishingType =
   | 'fully_furnished'
@@ -86,7 +80,6 @@ export interface IProperty extends Document {
   propertyType: PropertyType;
   propertyDetails?: IPropertyDetails;
   brokerage: boolean;
-  brokerageDetails?: IBrokerageDetails;
   postedBy?: PropertyPostedBy;
 
   area: number;
@@ -214,24 +207,9 @@ const propertySchema = new Schema<IProperty>(
       default: false,
     },
 
-    brokerageDetails: {
-      applicable: {
-        type: Boolean,
-        default: false,
-      },
-      type: {
-        type: String,
-        enum: ['fixed', 'percentage'],
-      },
-      value: {
-        type: Number,
-        min: [0, 'Brokerage value cannot be negative'],
-      },
-    },
-
     postedBy: {
       type: String,
-      enum: ['owner', 'flatmate', 'agent', 'builder'],
+      enum: ['owner', 'flatmate', 'agent', 'tenant'],
       default: 'owner',
     },
 

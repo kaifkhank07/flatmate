@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const userTypeSchema = z.enum(['owner', 'flatmate', 'agent', 'builder']);
+export const userTypeSchema = z.enum(['owner', 'flatmate', 'agent', 'tenant']);
 
 export const createUserSchema = z.object({
   body: z

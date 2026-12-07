@@ -45,13 +45,7 @@ export interface PropertyDetails {
   bedrooms?: BedroomConfiguration;
 }
 
-export interface BrokerageDetails {
-  applicable: boolean;
-  type?: 'fixed' | 'percentage';
-  value?: number;
-}
-
-export type PropertyPostedBy = 'owner' | 'flatmate' | 'agent' | 'builder';
+export type PropertyPostedBy = 'owner' | 'flatmate' | 'agent' | 'tenant';
 export type FlatmatePostedBy = 'owner' | 'flatmate';
 
 export type ListingType =
@@ -173,7 +167,7 @@ export interface PropertyUser {
   image?: string;
   avatar?: string;
   profileImage?: string;
-  userType?: 'owner' | 'flatmate' | 'agent' | 'builder';
+  userType?: 'owner' | 'flatmate' | 'agent' | 'tenant';
   profileVerified?: boolean;
   isOnline?: boolean;
 }
@@ -190,7 +184,6 @@ export interface PropertyListingItem {
   listingType?: PropertyType | PropertyListingType | string;
   propertyDetails?: PropertyDetails;
   brokerage?: boolean;
-  brokerageDetails?: BrokerageDetails;
   postedBy?: PropertyPostedBy;
   location: LocationItem;
   rent: number;
@@ -306,6 +299,7 @@ export interface ListingQueryParams {
   userGender?: GenderPreference;
   gender?: GenderPreference;
   tenantPreference?: TenantPreference | 'all';
+  occupancy?: OccupancyPreference | 'all';
   occupancyPreference?: OccupancyPreference | 'all';
   occupationPreference?: OccupationPreference;
   moveInDate?: string;
@@ -352,6 +346,12 @@ export interface GetListingsResponseData {
 
 export type ListingCategory = "All" | "Flat" | "Flatmate" | "Property";
 export type GenderFilter = "Any" | "Male" | "Female" | "All";
+export type DateFilterOption =
+  | "immediately"
+  | "within_15_days"
+  | "within_30_days"
+  | "flexible";
+export type OccupancyFilterOption = "all" | "single" | "shared" | "any";
 
 export function getCategoryFilters(cat: ListingCategory): {
   sourceType: SourceType;
@@ -417,6 +417,7 @@ export interface FlatmateListingItem {
   postedBy?: string;
   brokerage?: string;
   furnishing?: string;
+  availableFrom?: string;
   occupation?: string;
 }
 
@@ -455,6 +456,18 @@ export function mapUnifiedListingToCard(item: UnifiedListingItem): FlatmateListi
     const first = images[0];
     if (typeof first === "string") return first;
     return first?.url || undefined;
+  };
+
+  const formatCardAvailableFrom = (rawDate?: string): string | undefined => {
+    if (!rawDate) return undefined;
+    const parsed = new Date(rawDate);
+    if (Number.isNaN(parsed.getTime())) return undefined;
+    return parsed.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
   };
 
   if (item.sourceType === "property") {
@@ -542,16 +555,12 @@ export function mapUnifiedListingToCard(item: UnifiedListingItem): FlatmateListi
       ? String(property.furnishing).replace(/_/g, " ").toUpperCase()
       : undefined;
 
-    let brokerageStr: string | undefined = undefined;
-    if (typeof property.brokerage === "boolean") {
-      brokerageStr = property.brokerage ? "Brokerage Applicable" : "Zero Brokerage";
-    } else if (property.brokerageDetails) {
-      brokerageStr = property.brokerageDetails.applicable
-        ? property.brokerageDetails.type === "percentage"
-          ? `${property.brokerageDetails.value}% Brokerage`
-          : `₹${(property.brokerageDetails.value || 0).toLocaleString("en-IN")} Brokerage`
-        : "Zero Brokerage";
-    }
+    const brokerageStr =
+      typeof property.brokerage === "boolean"
+        ? property.brokerage
+          ? "Brokerage Applicable"
+          : "Zero Brokerage"
+        : undefined;
 
     const category: "Flat" | "Flatmate" | "Property" = "Property";
 
@@ -589,6 +598,7 @@ export function mapUnifiedListingToCard(item: UnifiedListingItem): FlatmateListi
       postedBy,
       brokerage: brokerageStr,
       furnishing: furnishingStr,
+      availableFrom: formatCardAvailableFrom(property.availableFrom),
       occupation: propertyOccupation,
     };
   } else {
@@ -721,6 +731,7 @@ export function mapUnifiedListingToCard(item: UnifiedListingItem): FlatmateListi
       postedBy,
       brokerage: flatmateBrokerageStr,
       furnishing: furnishingStr,
+      availableFrom: formatCardAvailableFrom(flatmate.availableFrom),
       occupation: flatmateOccupation,
     };
   }

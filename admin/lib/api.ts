@@ -14,7 +14,7 @@ export interface UserItem {
   _id: string;
   email?: string;
   mobile?: string;
-  userType?: "owner" | "flatmate" | "agent" | "builder";
+  userType?: "owner" | "flatmate" | "agent" | "tenant";
   role?: string;
   accountStatus: "active" | "inactive";
   emailVerified: boolean;
@@ -153,7 +153,7 @@ export interface DashboardRecentUserItem {
   name?: string;
   email?: string;
   mobile?: string;
-  userType?: "owner" | "flatmate" | "agent" | "builder";
+  userType?: "owner" | "flatmate" | "agent" | "tenant";
   accountStatus: string;
   verificationStatus: string;
   profileVerified: boolean;
@@ -506,7 +506,7 @@ export async function updateUserStatus(
     accountStatus?: string;
     profileVerified?: boolean;
     verificationStatus?: string;
-    userType?: "owner" | "flatmate" | "agent" | "builder";
+    userType?: "owner" | "flatmate" | "agent" | "tenant";
   }
 ) {
   return apiFetch<UserItem>(`/users/${userId}`, {
@@ -544,7 +544,7 @@ export async function createUserApi(payload: {
   lastName: string;
   email: string;
   mobile: string;
-  userType?: "owner" | "flatmate" | "agent" | "builder";
+  userType?: "owner" | "flatmate" | "agent" | "tenant";
 }) {
   return apiFetch<UserItem>("/users", {
     method: "POST",
@@ -970,13 +970,7 @@ export interface PropertyDetails {
   bedrooms?: BedroomConfiguration;
 }
 
-export interface BrokerageDetails {
-  applicable: boolean;
-  type?: "fixed" | "percentage";
-  value?: number;
-}
-
-export type PropertyPostedBy = "owner" | "flatmate" | "agent" | "builder";
+export type PropertyPostedBy = "owner" | "flatmate" | "agent" | "tenant";
 export type FlatmatePostedBy = "owner" | "flatmate";
 export type FlatmatePropertyType = "room" | "flat" | "pg" | "shared_apartment";
 
@@ -999,7 +993,6 @@ export interface PropertyItem {
   listingType?: PropertyType | string;
   propertyDetails?: PropertyDetails;
   brokerage?: boolean;
-  brokerageDetails?: BrokerageDetails;
   postedBy?: PropertyPostedBy;
   location?: any;
   rent: number;

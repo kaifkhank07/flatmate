@@ -41,7 +41,7 @@ const USER_TYPE_OPTIONS = [
   { value: "flatmate", label: "Flatmate" },
   { value: "owner", label: "Owner" },
   { value: "agent", label: "Agent" },
-  { value: "builder", label: "Builder" },
+  { value: "tenant", label: "Tenant" },
 ] as const;
 
 export default function UsersManager({
@@ -162,7 +162,7 @@ export default function UsersManager({
         return "mint";
       case "agent":
         return "amber";
-      case "builder":
+      case "tenant":
         return "sand";
       default:
         return "sand";

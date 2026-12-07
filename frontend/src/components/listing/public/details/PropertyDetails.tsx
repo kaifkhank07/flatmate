@@ -32,7 +32,7 @@ import ListingMediaGallery from "@/components/listing/shared/ListingMediaGallery
 import RichTextRenderer from "@/components/listing/shared/RichTextRenderer";
 import OwnerDetails from "./OwnerDetails";
 import StickyMobileContactAction from "./StickyMobileContactAction";
-import DetailSpecGrid, { DetailSpecItem } from "./DetailSpecGrid";
+import DetailSpecGrid, { DetailSpecItem, SpecSectionHeading } from "./DetailSpecGrid";
 
 const getAmenityIcon = (name: string) => {
   const lower = name.toLowerCase();
@@ -69,6 +69,8 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
   const [wishlistMessage, setWishlistMessage] = useState<string | null>(null);
+  const [isPropertyDetailsExpanded, setIsPropertyDetailsExpanded] = useState(false);
+  const [isRentalSpecsExpanded, setIsRentalSpecsExpanded] = useState(false);
 
   const detailsSentinelRef = useRef<HTMLDivElement>(null);
 
@@ -164,22 +166,7 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
     parkingText = listing.parking.available ? "Available" : "Not Available";
   }
 
-  let brokerageText = "No";
-  if (typeof listing.brokerage === "boolean") {
-    brokerageText = listing.brokerage ? "Yes" : "No";
-  } else if (listing.brokerageDetails && typeof listing.brokerageDetails === "object") {
-    if (listing.brokerageDetails.applicable) {
-      if (listing.brokerageDetails.type === "percentage" && listing.brokerageDetails.value) {
-        brokerageText = `Yes (${listing.brokerageDetails.value}%)`;
-      } else if (listing.brokerageDetails.value) {
-        brokerageText = `Yes (₹${listing.brokerageDetails.value.toLocaleString("en-IN")})`;
-      } else {
-        brokerageText = "Yes";
-      }
-    } else {
-      brokerageText = "No";
-    }
-  }
+  const brokerageText = listing.brokerage ? "Yes" : "No";
 
   let maintenanceChargesText = "Included in Rent";
   if (listing.maintenanceCharges?.amount) {
@@ -249,29 +236,6 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
       iconSrc: assets.details1,
       valueClassName: "capitalize",
     },
-    ...(areaVal > 0
-      ? [
-        {
-          key: "area",
-          label: "Area (Sqft)",
-          value: areaFormatted,
-          iconSrc: assets.details2,
-        },
-      ]
-      : []),
-    {
-      key: "furnishing",
-      label: "Furnishing Status",
-      value: furnishing.replace(/_/g, " "),
-      iconSrc: assets.details3,
-      valueClassName: "capitalize",
-    },
-    {
-      key: "parking",
-      label: "Parking Facility",
-      value: parkingText,
-      iconSrc: assets.details4,
-    },
     ...(listing.propertyDetails?.bedrooms
       ? [
         {
@@ -283,23 +247,37 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
         },
       ]
       : []),
-    ...(listing.propertyDetails?.facing
+    {
+      key: "furnishing",
+      label: "Furnishing Status",
+      value: furnishing.replace(/_/g, " "),
+      iconSrc: assets.details3,
+      valueClassName: "capitalize",
+    },
+    ...(areaVal > 0
       ? [
         {
-          key: "facing",
-          label: "Facing",
-          value: listing.propertyDetails.facing.replace(/_/g, "-"),
-          iconSrc: assets.details6,
-          valueClassName: "capitalize",
+          key: "area",
+          label: "Area (Sqft)",
+          value: areaFormatted,
+          iconSrc: assets.details2,
         },
       ]
       : []),
+    {
+      key: "parking",
+      label: "Parking Facility",
+      value: parkingText,
+      iconSrc: assets.details4,
+    },
     ...(listing.propertyDetails?.floor !== undefined
       ? [
         {
           key: "floor",
           label: "Floor",
-          value: `${listing.propertyDetails.floor === 0 ? "Ground Floor (0)" : `${listing.propertyDetails.floor}`}${listing.propertyDetails.totalFloors !== undefined ? ` of ${listing.propertyDetails.totalFloors}` : ""}`,
+          // value: `${listing.propertyDetails.floor === 0 ? "Ground Floor (0)" : `${listing.propertyDetails.floor}`}${listing.propertyDetails.totalFloors !== undefined ? ` of ${listing.propertyDetails.totalFloors}` : ""}`,
+          // iconSrc: assets.details7,
+          value: `${listing.propertyDetails.floor === 0 ? "Ground Floor (0)" : `${listing.propertyDetails.floor}`}`,
           iconSrc: assets.details7,
           valueClassName: "capitalize",
         },
@@ -312,6 +290,17 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
           label: "Total Floors",
           value: listing.propertyDetails.totalFloors,
           iconSrc: assets.details8,
+        },
+      ]
+      : []),
+    ...(listing.propertyDetails?.facing
+      ? [
+        {
+          key: "facing",
+          label: "Facing",
+          value: listing.propertyDetails.facing.replace(/_/g, "-"),
+          iconSrc: assets.details6,
+          valueClassName: "capitalize",
         },
       ]
       : []),
@@ -364,17 +353,17 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
   ];
 
   return (
-    <section className="w-full py-6 md:py-8 lg:py-12 px-4 sm:px-6 lg:px-16 overflow-hidden">
+    <section className="w-full py-4 md:py-6 lg:py-8 px-4 sm:px-6 lg:px-16 overflow-hidden">
 
       {/* Top Image Gallery */}
       {imageList.length > 0 && (
-        <div className="lg:hidden w-full max-w-8xl 3xl:max-w-[1450px] mx-auto mb-6 sm:mb-8 md:mb-10">
+        <div className="lg:hidden w-full max-w-8xl 3xl:max-w-[1450px] mx-auto mb-4 sm:mb-6 md:mb-7">
           <ListingMediaGallery images={imageList} title={propertyTitle} />
         </div>
       )}
 
-      <div className="w-full max-w-8xl 3xl:max-w-[1450px] mx-auto rounded-[32px] sm:rounded-[40px] border-1 border-gray-200 drop-shadow-md p-4 sm:p-10 md:p-14 transition-all bg-white overflow-hidden">
-        <div className="flex flex-col lg:flex-row items-center md:items-start gap-8 md:gap-14 lg:gap-16 w-full min-w-0">
+      <div className="w-full max-w-8xl 3xl:max-w-[1450px] mx-auto rounded-[32px] sm:rounded-[40px] border-1 border-gray-200 drop-shadow-md p-4 sm:p-7 md:p-9 lg:p-10 transition-all bg-white overflow-hidden">
+        <div className="flex flex-col lg:flex-row items-center md:items-start gap-3 md:gap-8 lg:gap-10 w-full min-w-0">
 
           {/* LEFT SIDE / TOP (Mobile): Owner Avatar & Action Buttons */}
           <OwnerDetails
@@ -392,16 +381,18 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
 
 
           {/* RIGHT SIDE: Property Information */}
-          <div className="flex-1 w-full min-w-0 space-y-7 sm:space-y-8 md:space-y-10">
+          <div className="flex-1 w-full min-w-0 space-y-5 sm:space-y-6 md:space-y-7">
             {/* SECTION 1: BASIC OVERVIEW */}
-            <div className="space-y-4 min-w-0">
+            <hr className="lg:hidden border-gray-200 border-t my-1.5 sm:my-2" />
+
+            <div className="space-y-3 sm:space-y-3.5 min-w-0">
               <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
                 BASIC OVERVIEW  <span className="lg:hidden mb-0.5 px-3 py-0.5 rounded-full text-xs font-medium capitalize bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
                   Posted by {listing.postedBy}
                 </span>
               </h3>
 
-              <div className="flex items-start justify-between gap-4 min-w-0">
+              <div className="relative flex items-start justify-between gap-4 min-w-0">
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-3 flex-wrap">
                     <h2 className="text-black text-xl sm:text-2xl md:text-3xl font-regular break-words">
@@ -434,7 +425,7 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
 
                 {/* Wishlist Button */}
                 {!isOwner && (
-                  <div className="relative shrink-0 pt-1">
+                  <div className="absolute right-0 bottom-1 shrink-0">
                     <button
                       type="button"
                       onClick={handleToggleWishlist}
@@ -461,10 +452,10 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:gap-6 pt-1 min-w-0">
+              <div className="grid grid-cols-1 gap-3 sm:gap-4 pt-0.5 min-w-0">
                 <div className="min-w-0">
                   <span className="block text-gray-500 text-xs sm:text-sm font-medium">Location</span>
-                  <div className="flex items-start gap-1.5 text-gray-800 text-sm sm:text-base font-medium mt-1 min-w-0">
+                  <div className="flex items-start gap-1.5 text-gray-800 text-sm sm:text-base font-medium mt-0.5 min-w-0">
                     <MapPin className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
                     <span className="break-words min-w-0">{locationText}</span>
                   </div>
@@ -480,14 +471,14 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
             {/* SECTION 2: MEDIA ASSETS MANAGEMENT (Conditional) */}
             {imageList.length > 0 && (
               <div className="hidden lg:block min-w-0 w-full">
-                <hr className="border-gray-200 border-t my-4" />
-                <div className="space-y-4 min-w-0 w-full">
+                <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
+                <div className="space-y-3 sm:space-y-3.5 min-w-0 w-full">
                   <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                    MEDIA ASSETS MANAGEMENT
+                    Property Gallery
                   </h3>
 
                   {imageList.length > 0 && (
-                    <div className="w-full min-w-0 mb-6 sm:mb-8 md:mb-10">
+                    <div className="w-full min-w-0 mb-2 sm:mb-3 md:mb-4">
                       <ListingMediaGallery images={imageList} title={propertyTitle} />
                     </div>
                   )}
@@ -495,52 +486,70 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
               </div>
             )}
 
-            <hr className="border-gray-200 border-t my-4" />
-
-            {/* Sentinel for sticky mobile contact action */}
-            <div ref={detailsSentinelRef} className="h-0 w-full pointer-events-none" />
+            <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
 
             {/* SECTION 3: PROPERTY DETAILS */}
-            <div className="space-y-4 min-w-0">
-              <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                PROPERTY DETAILS
-              </h3>
+            <div className="relative min-w-0">
+              {/* Sentinel for sticky mobile contact action */}
+              <div ref={detailsSentinelRef} className="lg:hidden absolute top-0 left-0 h-0 w-full pointer-events-none" />
 
-              <DetailSpecGrid items={propertyDetailItems} />
+              <div className="space-y-3 sm:space-y-3.5 min-w-0">
+                <SpecSectionHeading
+                  title="PROPERTY DETAILS"
+                  itemCount={propertyDetailItems.length}
+                  isExpanded={isPropertyDetailsExpanded}
+                  onToggle={() => setIsPropertyDetailsExpanded((prev) => !prev)}
+                  ariaLabelPrefix="property details"
+                />
+
+                <DetailSpecGrid
+                  items={propertyDetailItems}
+                  mobileExpanded={isPropertyDetailsExpanded}
+                />
+              </div>
             </div>
 
-            <hr className="border-gray-200 border-t my-4" />
+            <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
 
             {/* SECTION 4: RENTAL SPECIFICATIONS */}
-            <div className="space-y-4 min-w-0">
-              <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                RENTAL SPECIFICATIONS
-              </h3>
+            <div className="space-y-3 sm:space-y-3.5 min-w-0">
+              <SpecSectionHeading
+                title="RENTAL SPECIFICATIONS"
+                itemCount={rentalSpecItems.length}
+                isExpanded={isRentalSpecsExpanded}
+                onToggle={() => setIsRentalSpecsExpanded((prev) => !prev)}
+                ariaLabelPrefix="rental specifications"
+              />
 
-              <DetailSpecGrid items={rentalSpecItems} />
+              <DetailSpecGrid
+                items={rentalSpecItems}
+                mobileExpanded={isRentalSpecsExpanded}
+              />
             </div>
 
-            <hr className="border-gray-200 border-t my-4" />
+            <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
 
             {/* SECTION 5: PREFERENCES */}
-            <div className="space-y-4 min-w-0">
+            <div className="space-y-3 sm:space-y-3.5 min-w-0">
               <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
                 PREFERENCES
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 pt-1 min-w-0">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-0.5 min-w-0">
                 <div>
                   <span className="block text-gray-500 text-xs sm:text-sm font-medium">Tenant Preference</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1 capitalize">
+                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-0.5 capitalize">
                     {tenantPrefText}
                   </p>
                 </div>
               </div>
 
+              <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
+
               {/* Description */}
-              <div className="space-y-2 pt-2 min-w-0">
+              <div className="space-y-1.5 pt-1 min-w-0">
                 <span className="block text-gray-500 text-xs sm:text-sm font-medium">Description</span>
-                <div className="mt-1 break-words min-w-0">
+                <div className="mt-0.5 break-words min-w-0">
                   <RichTextRenderer content={description} />
                 </div>
               </div>
@@ -549,13 +558,13 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
             {/* SECTION 6: AMENITIES */}
             {amenitiesList.length > 0 && (
               <>
-                <hr className="border-gray-200 border-t my-4" />
-                <div className="space-y-4 min-w-0">
+                <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
+                <div className="space-y-3 sm:space-y-3.5 min-w-0">
                   <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
                     AMENITIES
                   </h3>
 
-                  <div className="flex flex-wrap items-start gap-x-3 gap-y-5 sm:gap-x-6 sm:gap-y-8 pt-1 min-w-0">
+                  <div className="flex flex-wrap items-start gap-x-3 gap-y-4 sm:gap-x-5 sm:gap-y-6 pt-0.5 min-w-0">
                     {amenitiesList.map((am, idx) => (
                       <div
                         key={am._id || idx}
@@ -605,8 +614,8 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
             {/* Contact Action & Report Footer */}
             {!isOwner && (
               <>
-                <hr className="border-gray-200 border-t my-4" />
-                <div className="pt-2 text-base sm:text-lg lg:text-xl font-semibold text-gray-900 flex items-center gap-1.5 flex-wrap">
+                <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
+                <div className="pt-1 text-base sm:text-lg lg:text-xl font-semibold text-gray-900 flex items-center gap-1.5 flex-wrap">
                   <span>Found Wrong Information?</span>
                   <button
                     type="button"

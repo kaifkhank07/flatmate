@@ -1,4 +1,4 @@
-export type UserType = 'owner' | 'flatmate' | 'agent' | 'builder';
+export type UserType = 'owner' | 'flatmate' | 'agent' | 'tenant';
 
 export interface User {
   _id: string;

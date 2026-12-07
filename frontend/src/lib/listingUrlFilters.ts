@@ -4,6 +4,8 @@ import {
   ListingSortOption,
   FurnishingType,
   TenantPreference,
+  DateFilterOption,
+  OccupancyFilterOption,
   ListingQueryParams,
   getCategoryFilters,
 } from "@/types/listing";
@@ -18,6 +20,8 @@ export interface ListingFilterUrlState {
   maxBudget?: number;
   gender: GenderFilter;
   tenantPreference: string;
+  availableFrom: DateFilterOption;
+  occupancy: OccupancyFilterOption;
   sortBy: ListingSortOption;
 }
 
@@ -123,6 +127,38 @@ const TENANT_PARAM_TO_UI: Record<string, string> = {
   family: "Family",
   anyone: "Anyone",
   all: "All",
+};
+
+const DATE_PARAM_MAP: Record<string, DateFilterOption> = {
+  immediately: "immediately",
+  immediate: "immediately",
+  within_15_days: "within_15_days",
+  "within 15 days": "within_15_days",
+  "within-15-days": "within_15_days",
+  "15_days": "within_15_days",
+  "15 days": "within_15_days",
+  "15days": "within_15_days",
+  within_30_days: "within_30_days",
+  "within 30 days": "within_30_days",
+  "within-30-days": "within_30_days",
+  "30_days": "within_30_days",
+  "30 days": "within_30_days",
+  "30days": "within_30_days",
+  flexible: "flexible",
+  all: "flexible",
+};
+
+const OCCUPANCY_PARAM_MAP: Record<string, OccupancyFilterOption> = {
+  all: "all",
+  single: "single",
+  private_room: "single",
+  "private room": "single",
+  shared: "shared",
+  shared_room: "shared",
+  "shared room": "shared",
+  any: "any",
+  any_available: "any",
+  "any available": "any",
 };
 
 export function mapUiGenderToApi(
@@ -267,9 +303,10 @@ export function parseListingQueryParams(
     .replace(/\s+/g, " ");
   const normalizedFurnishing = (FURNISHING_ALIASES[rawFurnishing] ||
     rawFurnishing) as FurnishingType;
-  const furnishing: FurnishingType = VALID_FURNISHING.has(normalizedFurnishing)
-    ? normalizedFurnishing
-    : "all";
+  const furnishing: FurnishingType =
+    category !== "Flatmate" && VALID_FURNISHING.has(normalizedFurnishing)
+      ? normalizedFurnishing
+      : "all";
 
   const parsedBudget = parseBudgetParam(
     getFirstParam(searchParams, "budget", "rent")
@@ -312,6 +349,43 @@ export function parseListingQueryParams(
       ? TENANT_PARAM_TO_UI[rawTenantPref]
       : "All";
 
+  const rawDate = (
+    getFirstParam(
+      searchParams,
+      "availableFrom",
+      "availablefrom",
+      "available_from",
+      "moveInDate",
+      "moveindate",
+      "move_in_date",
+      "date",
+      "moveIn",
+      "movein",
+      "move_in"
+    ) || ""
+  )
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  const availableFrom: DateFilterOption = DATE_PARAM_MAP[rawDate] || "flexible";
+
+  const rawOccupancy = (
+    getFirstParam(
+      searchParams,
+      "occupancy",
+      "occupancyPreference",
+      "occupancypreference",
+      "occupancy_preference"
+    ) || ""
+  )
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  const occupancy: OccupancyFilterOption =
+    category !== "Property" && OCCUPANCY_PARAM_MAP[rawOccupancy]
+      ? OCCUPANCY_PARAM_MAP[rawOccupancy]
+      : "all";
+
   const rawSort = (
     getFirstParam(searchParams, "sortBy", "sortby", "sort_by") || ""
   )
@@ -331,6 +405,8 @@ export function parseListingQueryParams(
     maxBudget,
     gender,
     tenantPreference,
+    availableFrom,
+    occupancy,
     sortBy,
   };
 }
@@ -365,10 +441,17 @@ export function buildListingQueryString(state: ListingFilterUrlState): string {
     if (apiGender) {
       params.set("gender", apiGender);
     }
+    if (state.occupancy && state.occupancy !== "all") {
+      params.set("occupancy", state.occupancy);
+    }
   }
 
-  if (state.furnishing && state.furnishing !== "all") {
+  if (state.category !== "Flatmate" && state.furnishing && state.furnishing !== "all") {
     params.set("furnishing", state.furnishing);
+  }
+
+  if (state.availableFrom && state.availableFrom !== "flexible") {
+    params.set("availableFrom", state.availableFrom);
   }
 
   if (state.minBudget !== undefined) {
@@ -411,7 +494,10 @@ export function buildStoreFiltersFromUrlState(
       state.category === "Property" && state.bhk !== "all"
         ? (state.bhk as any)
         : undefined,
-    furnishing: state.furnishing === "all" ? "all" : state.furnishing,
+    furnishing:
+      state.category === "Flatmate" || state.furnishing === "all"
+        ? "all"
+        : state.furnishing,
     minBudget: state.minBudget,
     maxBudget: state.maxBudget,
     budget: undefined,
@@ -422,6 +508,16 @@ export function buildStoreFiltersFromUrlState(
         ? apiGender
         : undefined,
     tenantPreference: apiTenantPref,
+    availableFrom:
+      state.availableFrom && state.availableFrom !== "flexible"
+        ? state.availableFrom
+        : undefined,
+    moveInDate: undefined,
+    occupancy:
+      state.category !== "Property" && state.occupancy !== "all"
+        ? state.occupancy
+        : undefined,
+    occupancyPreference: undefined,
     sortBy: state.sortBy,
     page: 1,
   };

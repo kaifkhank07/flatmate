@@ -1,6 +1,6 @@
 import { Schema, model, Document, Types } from 'mongoose';
 
-export type UserType = 'owner' | 'flatmate' | 'agent' | 'builder';
+export type UserType = 'owner' | 'flatmate' | 'agent' | 'tenant';
 export type AccountStatus = 'active' | 'inactive';
 export type VerificationStatus = 'not_submitted' | 'pending' | 'approved' | 'rejected';
 
@@ -48,7 +48,7 @@ const userSchema = new Schema<IUser>(
     },
     userType: {
       type: String,
-      enum: ['owner', 'flatmate', 'agent', 'builder'],
+      enum: ['owner', 'flatmate', 'agent', 'tenant'],
       default: 'flatmate',
       required: true,
       index: true,

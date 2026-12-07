@@ -238,16 +238,7 @@ export default function PropertyDetailsPage({
 
   const parkingText = property.parking ? "Available" : "Not Available";
 
-  let brokerageText = "No";
-  if (property.brokerage) {
-    if (property.brokerageDetails?.type === "percentage" && property.brokerageDetails.value) {
-      brokerageText = `Yes (${property.brokerageDetails.value}%)`;
-    } else if (property.brokerageDetails?.value) {
-      brokerageText = `Yes (₹${property.brokerageDetails.value.toLocaleString("en-IN")})`;
-    } else {
-      brokerageText = "Yes";
-    }
-  }
+  const brokerageText = property.brokerage ? "Yes" : "No";
 
   const maintenanceAmount = property.maintenanceCharges?.amount;
   const maintenanceChargesText = maintenanceAmount && maintenanceAmount > 0

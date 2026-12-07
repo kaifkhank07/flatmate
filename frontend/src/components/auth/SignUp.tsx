@@ -318,7 +318,7 @@ export default function SignUp({
                 { label: "Owner", value: "owner" as UserType },
                 { label: "Flatmate", value: "flatmate" as UserType },
                 { label: "Agent", value: "agent" as UserType },
-                { label: "Builder", value: "builder" as UserType },
+                { label: "Tenant", value: "tenant" as UserType },
               ].map((item) => {
                 const isSelected = formData.userType === item.value;
                 return (

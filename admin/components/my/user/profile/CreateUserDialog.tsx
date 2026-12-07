@@ -23,7 +23,7 @@ export default function CreateUserDialog({
     lastName: string;
     email: string;
     mobile: string;
-    userType: "owner" | "flatmate" | "agent" | "builder";
+    userType: "owner" | "flatmate" | "agent" | "tenant";
   }>({
     firstName: "",
     lastName: "",
@@ -187,14 +187,14 @@ export default function CreateUserDialog({
               onChange={(e) =>
                 setCreateForm({
                   ...createForm,
-                  userType: e.target.value as "owner" | "flatmate" | "agent" | "builder",
+                  userType: e.target.value as "owner" | "flatmate" | "agent" | "tenant",
                 })
               }
             >
               <option value="flatmate">Flatmate</option>
               <option value="owner">Owner</option>
               <option value="agent">Agent</option>
-              <option value="builder">Builder</option>
+              <option value="tenant">Tenant</option>
             </select>
           </div>
 

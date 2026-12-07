@@ -7,7 +7,6 @@ import {
   MapPin,
   Phone,
   MessageSquare,
-  IndianRupee,
   Dumbbell,
   PartyPopper,
   CigaretteOff,
@@ -22,7 +21,6 @@ import {
   CheckCircle2,
   Hash,
   Copy,
-  LandPlot,
   Sparkles,
   Tv,
   Refrigerator,
@@ -34,13 +32,13 @@ import {
   Zap,
   Shirt,
   Car,
-  Maximize2,
   Check,
   Pencil,
   Trash2,
   Loader2,
   AlertCircle,
 } from "lucide-react";
+import { useAssets } from "@/data/assets";
 import { FlatmateRequirementItem } from "@/types/listing";
 import { useListingStore } from "@/store/useListingStore";
 import { getMediaUrl } from "@/lib/api";
@@ -48,6 +46,7 @@ import { deleteFlatmateRequirementApi } from "@/lib/apiServices";
 import DeleteConfirmModal from "@/components/listing/shared/modals/DeleteConfirmModal";
 import ListingMediaGallery from "@/components/listing/shared/ListingMediaGallery";
 import RichTextRenderer from "@/components/listing/shared/RichTextRenderer";
+import DetailSpecGrid, { DetailSpecItem, SpecSectionHeading } from "@/components/listing/public/details/DetailSpecGrid";
 
 const getPreferenceVisual = (name: string) => {
   const lower = name.toLowerCase();
@@ -88,6 +87,7 @@ export default function FlatmateRequirementPartnerDetails({
   listingData,
 }: FlatmateRequirementPartnerDetailsProps) {
   const router = useRouter();
+  const assets = useAssets();
   const { options } = useListingStore();
   const resolveImageUrl = (url?: string) => getMediaUrl(url);
 
@@ -95,6 +95,7 @@ export default function FlatmateRequirementPartnerDetails({
   const [showChatModal, setShowChatModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+  const [isRoomSpecsExpanded, setIsRoomSpecsExpanded] = useState(false);
 
   const handleCopyId = () => {
     if (!listing._id) return;
@@ -240,6 +241,67 @@ export default function FlatmateRequirementPartnerDetails({
 
   const description = listing.description || "Looking for a compatible roommate/flatmate to move in together or share a place.";
 
+  const roomSpecItems: DetailSpecItem[] = [
+    {
+      key: "occupancy",
+      label: "Occupancy",
+      value: listing.occupancyPreference ? listing.occupancyPreference.replace(/_/g, " ") : "Any",
+      iconSrc: assets.details5,
+      valueClassName: "capitalize",
+    },
+    {
+      key: "furnishing",
+      label: "Furnishing Status",
+      value: listing.furnishing ? listing.furnishing.replace(/_/g, " ") : "N/A",
+      iconSrc: assets.details3,
+      valueClassName: "capitalize",
+    },
+    {
+      key: "rentAmount",
+      label: "Rent Amount (₹/mo)",
+      value: rentVal ? `₹ ${monthlyRent}` : monthlyRent,
+      iconSrc: assets.details9,
+      highlighted: true,
+    },
+    {
+      key: "securityDeposit",
+      label: "Security Deposit (₹)",
+      value: deposit,
+      iconSrc: assets.details10,
+    },
+    {
+      key: "brokerage",
+      label: "Brokerage Applicable",
+      value: listing.brokerage ? "Yes" : "No",
+      iconSrc: assets.details11,
+    },
+    {
+      key: "availableFrom",
+      label: "Available From",
+      value: availableFromDate,
+      iconSrc: assets.details12,
+    },
+    ...(listing.maintenanceCharges?.amount
+      ? [
+        {
+          key: "maintenanceCharges",
+          label: "Maintenance Charges (₹)",
+          value: `₹ ${maintenanceChargesText}`,
+          iconSrc: assets.details10,
+        },
+        ...(listing.maintenanceCharges?.frequency
+          ? [
+            {
+              key: "maintenanceFrequency",
+              label: "Maintenance Frequency",
+              value: maintenanceFrequencyText,
+              iconSrc: assets.details10,
+            },
+          ]
+          : []),
+      ]
+      : []),
+  ];
 
   return (
     <section className="w-full py-6 md:py-8 lg:py-12 px-4 sm:px-6 lg:px-16 overflow-hidden">
@@ -383,7 +445,7 @@ export default function FlatmateRequirementPartnerDetails({
                 <hr className="border-gray-200 border-t my-4" />
                 <div className="space-y-4 min-w-0 w-full">
                   <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                    MEDIA ASSETS MANAGEMENT
+                    Room Gallery
                   </h3>
 
                   {imageList.length > 0 && (
@@ -469,76 +531,18 @@ export default function FlatmateRequirementPartnerDetails({
 
             {/* SECTION 4: RENTAL SPECIFICATIONS */}
             <div className="space-y-4">
-              <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                ROOM SPECIFICATIONS
-              </h3>
+              <SpecSectionHeading
+                title="ROOM SPECIFICATIONS"
+                itemCount={roomSpecItems.length}
+                isExpanded={isRoomSpecsExpanded}
+                onToggle={() => setIsRoomSpecsExpanded((prev) => !prev)}
+                ariaLabelPrefix="room specifications"
+              />
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 pt-1">
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Occupancy Preference</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1 capitalize">
-                    {listing.occupancyPreference ? listing.occupancyPreference.replace(/_/g, " ") : "Any"}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Furnishing Status</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1 capitalize">
-                    {listing.furnishing ? listing.furnishing.replace(/_/g, " ") : "N/A"}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Rent Amount (₹/mo)</span>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="w-5 h-5 flex items-center justify-center shrink-0 rounded-full border-2 border-accent">
-                      <IndianRupee size={13} strokeWidth={2} className="text-accent" />
-                    </span>
-                    <span className="text-black text-sm sm:text-base md:text-lg font-medium">{monthlyRent}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Security Deposit (₹)</span>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="w-5 h-5 flex items-center justify-center shrink-0 rounded-full border-2 border-accent">
-                      <IndianRupee size={13} strokeWidth={2} className="text-accent" />
-                    </span>
-                    <span className="text-black text-sm sm:text-base md:text-lg font-medium">{deposit}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Brokerage Applicable</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">
-                    {listing.brokerage ? "Yes" : "No"}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="block text-gray-500 text-xs sm:text-sm font-medium">Available From</span>
-                  <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">{availableFromDate}</p>
-                </div>
-
-                {listing.maintenanceCharges?.amount ? (
-                  <div>
-                    <span className="block text-gray-500 text-xs sm:text-sm font-medium">Maintenance Charges (₹)</span>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="w-5 h-5 flex items-center justify-center shrink-0 rounded-full border-2 border-accent">
-                        <IndianRupee size={13} strokeWidth={2} className="text-accent" />
-                      </span>
-                      <span className="text-black text-sm sm:text-base md:text-lg font-medium">{maintenanceChargesText}</span>
-                    </div>
-                  </div>
-                ) : null}
-
-                {(listing.maintenanceCharges?.amount && listing.maintenanceCharges?.frequency) ? (
-                  <div>
-                    <span className="block text-gray-500 text-xs sm:text-sm font-medium">Maintenance Frequency</span>
-                    <p className="text-black text-sm sm:text-base md:text-lg font-medium mt-1">{maintenanceFrequencyText}</p>
-                  </div>
-                ) : null}
-              </div>
+              <DetailSpecGrid
+                items={roomSpecItems}
+                mobileExpanded={isRoomSpecsExpanded}
+              />
             </div>
 
             <hr className="border-gray-200 border-t my-4" />

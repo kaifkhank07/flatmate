@@ -71,33 +71,8 @@ export const propertyDetailsSchema = z
   )
   .optional();
 
-export const brokerageDetailsSchema = z
-  .object({
-    applicable: z.boolean({
-      required_error: 'Brokerage applicable is required',
-    }),
-    type: z.enum(['fixed', 'percentage']).optional(),
-    value: z.number().optional(),
-  })
-  .refine(
-    (val) => {
-      if (val.applicable) {
-        if (!val.type) return false;
-        if (val.value === undefined || val.value <= 0) return false;
-        if (val.type === 'percentage' && val.value > 100) return false;
-      }
-      return true;
-    },
-    {
-      message:
-        'When brokerage is applicable, type and value (> 0, and <= 100 for percentage) are required',
-      path: ['value'],
-    }
-  )
-  .optional();
-
 export const postedBySchema = z
-  .enum(['owner', 'flatmate', 'agent', 'builder'])
+  .enum(['owner', 'flatmate', 'agent', 'tenant'])
   .optional();
 
 export const createPropertySchema = z.object({
@@ -130,7 +105,6 @@ export const createPropertySchema = z.object({
     propertyType: propertyTypeSchema,
     propertyDetails: propertyDetailsSchema,
     brokerage: z.boolean().optional().default(false),
-    brokerageDetails: brokerageDetailsSchema,
     postedBy: postedBySchema,
     location: z.union([
       z.string().min(1, 'Location is required'),

@@ -27,7 +27,7 @@ import { ArrowLeft, Plus } from "lucide-react";
 import ListingRichTextEditor, { isRichTextEmpty } from "../shared/ListingRichTextEditor";
 import AdminAmenitySelector from "../shared/AdminAmenitySelector";
 
-const SUPPORTED_POSTED_BY = ["owner", "flatmate", "agent", "builder"] as const;
+const SUPPORTED_POSTED_BY = ["owner", "flatmate", "agent", "tenant"] as const;
 const normalizePostedBy = (userType?: string): PropertyFormData["postedBy"] => {
   if (userType && (SUPPORTED_POSTED_BY as readonly string[]).includes(userType)) {
     return userType as PropertyFormData["postedBy"];
@@ -57,7 +57,7 @@ interface PropertyFormData {
   facing?: string;
   bedrooms?: string;
   brokerage: boolean;
-  postedBy: "owner" | "flatmate" | "agent" | "builder";
+  postedBy: "owner" | "flatmate" | "agent" | "tenant";
   location: string;
   rentAmount: number;
   securityDeposit: number;
@@ -554,7 +554,7 @@ export default function CreatePropertyPage({
                     <option value="owner">Owner</option>
                     <option value="flatmate">Flatmate</option>
                     <option value="agent">Agent</option>
-                    <option value="builder">Builder</option>
+                    <option value="tenant">Tenant</option>
                   </select>
                 </div>
               </div>

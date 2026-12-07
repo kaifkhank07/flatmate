@@ -7,6 +7,8 @@ import {
   GenderFilter,
   ListingSortOption,
   FurnishingType,
+  DateFilterOption,
+  OccupancyFilterOption,
   mapUnifiedListingToCard,
 } from "@/types/listing";
 import { useListingStore } from "@/store/useListingStore";
@@ -58,6 +60,8 @@ export default function ListingManager() {
   const [selectedFurnishing, setSelectedFurnishing] = useState<FurnishingType>("all");
   const [selectedPropertyType, setSelectedPropertyType] = useState<string>("all");
   const [selectedBhk, setSelectedBhk] = useState<string>("all");
+  const [selectedDate, setSelectedDate] = useState<DateFilterOption>("flexible");
+  const [selectedOccupancy, setSelectedOccupancy] = useState<OccupancyFilterOption>("all");
   const [minBudget, setMinBudget] = useState<number | undefined>(undefined);
   const [maxBudget, setMaxBudget] = useState<number | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState("");
@@ -81,6 +85,8 @@ export default function ListingManager() {
       maxBudget,
       gender: selectedGender,
       tenantPreference: selectedTenantPreference,
+      availableFrom: selectedDate,
+      occupancy: selectedOccupancy,
       sortBy: selectedSort,
     }),
     [
@@ -93,6 +99,8 @@ export default function ListingManager() {
       maxBudget,
       selectedGender,
       selectedTenantPreference,
+      selectedDate,
+      selectedOccupancy,
       selectedSort,
     ]
   );
@@ -121,6 +129,8 @@ export default function ListingManager() {
     setSelectedFurnishing(parsedUrlFilters.furnishing);
     setSelectedPropertyType(parsedUrlFilters.propertyType);
     setSelectedBhk(parsedUrlFilters.bhk);
+    setSelectedDate(parsedUrlFilters.availableFrom);
+    setSelectedOccupancy(parsedUrlFilters.occupancy);
     setMinBudget(parsedUrlFilters.minBudget);
     setMaxBudget(parsedUrlFilters.maxBudget);
 
@@ -267,11 +277,13 @@ export default function ListingManager() {
         propertyType: "all",
         bhk: "all",
         tenantPreference: "All",
+        ...(cat === "Flatmate" ? { furnishing: "all" } : {}),
       });
     } else {
       syncUrlParams({
         category: cat,
         gender: "All",
+        occupancy: "all",
       });
     }
   };
@@ -298,6 +310,14 @@ export default function ListingManager() {
 
   const handleSelectBhk = (bhk: string) => {
     syncUrlParams({ bhk });
+  };
+
+  const handleSelectDate = (date: DateFilterOption) => {
+    syncUrlParams({ availableFrom: date });
+  };
+
+  const handleSelectOccupancy = (occupancy: OccupancyFilterOption) => {
+    syncUrlParams({ occupancy });
   };
 
   const handleApplyBudget = (min?: number, max?: number) => {
@@ -337,6 +357,8 @@ export default function ListingManager() {
     selectedFurnishing !== "all" ||
     selectedPropertyType !== "all" ||
     selectedBhk !== "all" ||
+    selectedDate !== "flexible" ||
+    selectedOccupancy !== "all" ||
     minBudget !== undefined ||
     maxBudget !== undefined ||
     !!searchQuery.trim() ||
@@ -360,6 +382,10 @@ export default function ListingManager() {
         onSelectPropertyType={handleSelectPropertyType}
         selectedBhk={selectedBhk}
         onSelectBhk={handleSelectBhk}
+        selectedDate={selectedDate}
+        onSelectDate={handleSelectDate}
+        selectedOccupancy={selectedOccupancy}
+        onSelectOccupancy={handleSelectOccupancy}
         minBudget={minBudget}
         maxBudget={maxBudget}
         onApplyBudget={handleApplyBudget}

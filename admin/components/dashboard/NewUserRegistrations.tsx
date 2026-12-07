@@ -10,7 +10,7 @@ const getUserTypeTone = (type?: string) => {
       return "iris";
     case "agent":
       return "amber";
-    case "builder":
+    case "tenant":
       return "sand";
     case "flatmate":
     default:

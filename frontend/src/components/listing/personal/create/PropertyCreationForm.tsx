@@ -83,7 +83,7 @@ export default function PropertyCreationForm({
   const [facing, setFacing] = useState("");
   const [bedrooms, setBedrooms] = useState("");
   const [brokerageAvailable, setBrokerageAvailable] = useState(false);
-  const [postedBy, setPostedBy] = useState<"owner" | "flatmate" | "agent" | "builder">(
+  const [postedBy, setPostedBy] = useState<"owner" | "flatmate" | "agent" | "tenant">(
     (user?.userType as any) || "owner"
   );
   const [area, setArea] = useState("");
@@ -632,7 +632,7 @@ export default function PropertyCreationForm({
                     <option value="owner">Owner</option>
                     <option value="flatmate">Flatmate</option>
                     <option value="agent">Agent</option>
-                    <option value="builder">Builder</option>
+                    <option value="tenant">Tenant</option>
                   </select>
                 </div> */}
 
@@ -656,52 +656,6 @@ export default function PropertyCreationForm({
                   {fieldErrors.propertyType && (
                     <p className="text-xs text-red-500 mt-1 pl-1">{fieldErrors.propertyType}</p>
                   )}
-                </div>
-
-                {/* Area */}
-                <div className="space-y-2">
-                  <label className="block text-sm sm:text-base font-regular text-black">
-                    Area (sqft)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={area}
-                    onChange={(e) => setArea(e.target.value)}
-                    placeholder="e.g. 1200"
-                    className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none"
-                  />
-                </div>
-
-                {/* Furnishing Status */}
-                <div className="space-y-2">
-                  <label className="block text-sm sm:text-base font-regular text-black">
-                    Furnishing Status
-                  </label>
-                  <select
-                    value={furnishing}
-                    onChange={(e) => setFurnishing(e.target.value as any)}
-                    className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none cursor-pointer"
-                  >
-                    <option value="fully_furnished">Fully Furnished</option>
-                    <option value="semi_furnished">Semi Furnished</option>
-                    <option value="unfurnished">Unfurnished</option>
-                  </select>
-                </div>
-
-                {/* Parking Facility */}
-                <div className="space-y-2">
-                  <label className="block text-sm sm:text-base font-regular text-black">
-                    Parking Facility
-                  </label>
-                  <select
-                    value={parkingAvailable ? "yes" : "no"}
-                    onChange={(e) => setParkingAvailable(e.target.value === "yes")}
-                    className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none cursor-pointer"
-                  >
-                    <option value="yes">Yes</option>
-                    <option value="no">No</option>
-                  </select>
                 </div>
 
                 {/* Bedrooms / BHK */}
@@ -731,25 +685,49 @@ export default function PropertyCreationForm({
                   )}
                 </div>
 
-                {/* Facing */}
+                {/* Furnishing Status */}
                 <div className="space-y-2">
                   <label className="block text-sm sm:text-base font-regular text-black">
-                    Facing
+                    Furnishing Status
                   </label>
                   <select
-                    value={facing}
-                    onChange={(e) => setFacing(e.target.value)}
+                    value={furnishing}
+                    onChange={(e) => setFurnishing(e.target.value as any)}
                     className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none cursor-pointer"
                   >
-                    <option value="">Select Facing</option>
-                    <option value="east">East</option>
-                    <option value="west">West</option>
-                    <option value="north">North</option>
-                    <option value="south">South</option>
-                    <option value="north_east">North-East</option>
-                    <option value="north_west">North-West</option>
-                    <option value="south_east">South-East</option>
-                    <option value="south_west">South-West</option>
+                    <option value="fully_furnished">Fully Furnished</option>
+                    <option value="semi_furnished">Semi Furnished</option>
+                    <option value="unfurnished">Unfurnished</option>
+                  </select>
+                </div>
+
+                {/* Area */}
+                <div className="space-y-2">
+                  <label className="block text-sm sm:text-base font-regular text-black">
+                    Area (sqft)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={area}
+                    onChange={(e) => setArea(e.target.value)}
+                    placeholder="e.g. 1200"
+                    className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none"
+                  />
+                </div>
+
+                {/* Parking Facility */}
+                <div className="space-y-2">
+                  <label className="block text-sm sm:text-base font-regular text-black">
+                    Parking Facility
+                  </label>
+                  <select
+                    value={parkingAvailable ? "yes" : "no"}
+                    onChange={(e) => setParkingAvailable(e.target.value === "yes")}
+                    className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none cursor-pointer"
+                  >
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
                   </select>
                 </div>
 
@@ -790,6 +768,28 @@ export default function PropertyCreationForm({
                     placeholder="e.g. 10"
                     className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none"
                   />
+                </div>
+
+                {/* Facing */}
+                <div className="space-y-2">
+                  <label className="block text-sm sm:text-base font-regular text-black">
+                    Facing
+                  </label>
+                  <select
+                    value={facing}
+                    onChange={(e) => setFacing(e.target.value)}
+                    className="w-full px-4 py-3 bg-[#F3F4F6] text-gray-800 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 transition-all border-none cursor-pointer"
+                  >
+                    <option value="">Select Facing</option>
+                    <option value="east">East</option>
+                    <option value="west">West</option>
+                    <option value="north">North</option>
+                    <option value="south">South</option>
+                    <option value="north_east">North-East</option>
+                    <option value="north_west">North-West</option>
+                    <option value="south_east">South-East</option>
+                    <option value="south_west">South-West</option>
+                  </select>
                 </div>
               </div>
             </div>
