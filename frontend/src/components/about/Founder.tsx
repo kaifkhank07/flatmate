@@ -15,7 +15,7 @@ export default function Founder() {
         <div className="relative w-full lg:pr-12">
           <div className="relative w-full rounded-2xl sm:rounded-3xl lg:rounded-4xl overflow-hidden shadow-lg aspect-[4/3] sm:aspect-[1.15/1]">
             <AnimatedImage
-              src={assets.ourstory}
+              src={assets.founder}
               alt="Community That Grows Together"
               fill
               className="object-cover"
