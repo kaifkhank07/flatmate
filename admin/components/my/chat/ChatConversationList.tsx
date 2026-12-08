@@ -41,13 +41,13 @@ export default function ChatConversationList({
   onPageChange,
 }: ChatConversationListProps) {
   return (
-    <Card className="flex-1 flex flex-col p-0 overflow-hidden">
-      <div className="p-3.5 border-b border-[var(--hair)] font-bold text-xs text-[var(--ink-3)] uppercase tracking-wider">
+    <Card className="flex-1 flex flex-col p-0 overflow-hidden min-w-0">
+      <div className="p-3 sm:p-3.5 border-b border-[var(--hair)] font-bold text-xs text-[var(--ink-3)] uppercase tracking-wider">
         Conversations ({pagination.total || conversations.length})
       </div>
 
       {/* Conversation Items List */}
-      <div className="flex-1 overflow-y-auto space-y-2 p-3 max-h-[520px]">
+      <div className="flex-1 overflow-y-auto space-y-2 p-2.5 sm:p-3 max-h-[65vh] lg:max-h-[520px]">
         {loading ? (
           <div className="py-16 text-center text-[var(--ink-3)] space-y-3">
             <div className="inline-block animate-spin text-[var(--ember)]">
@@ -77,20 +77,21 @@ export default function ChatConversationList({
               <div
                 key={conv._id}
                 onClick={() => onSelectConversation(conv)}
-                className={`p-3.5 rounded-xl cursor-pointer transition-all border ${isSelected
+                className={`p-3 sm:p-3.5 rounded-xl cursor-pointer transition-all border ${isSelected
                   ? "bg-[var(--ember-soft)] border-[var(--ember)] shadow-sm"
                   : "bg-[var(--card-2)] border-[var(--hair)] hover:bg-[var(--canvas-2)] hover:border-[var(--hair-2)]"
                   }`}
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-2.5 sm:gap-3">
                   {/* Dual Avatar Stack */}
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="relative flex-shrink-0">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                    <div className="relative shrink-0">
                       <Avatar
                         name={getParticipantName(p1)}
                         src={getParticipantAvatar(p1)}
                         size={36}
                         ring={isSelected}
+                        className="shrink-0"
                       />
                       <div className="absolute -bottom-1 -right-1">
                         <Avatar
@@ -98,14 +99,15 @@ export default function ChatConversationList({
                           src={getParticipantAvatar(p2)}
                           size={24}
                           ring
+                          className="shrink-0"
                         />
                       </div>
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1 font-semibold text-xs text-[var(--ink)] truncate">
+                      <div className="flex items-center gap-1 font-semibold text-xs text-[var(--ink)] min-w-0">
                         <span className="truncate">{getParticipantName(p1)}</span>
-                        <span className="text-[var(--ember)] font-bold text-[11px]">&</span>
+                        <span className="text-[var(--ember)] font-bold text-[11px] shrink-0">&</span>
                         <span className="truncate">{getParticipantName(p2)}</span>
                       </div>
 

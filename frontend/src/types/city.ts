@@ -20,6 +20,7 @@ export interface CityItem {
   slug: string;
   state?: string;
   country?: string;
+  communityLink?: string;
   image?: CityImage;
   isPopular?: boolean;
   isActive?: boolean;

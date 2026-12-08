@@ -64,10 +64,10 @@ export default function CityManager({
   const [deleteTarget, setDeleteTarget] = useState<CityItem | null>(null);
 
   const handleDownloadTemplate = () => {
-    const templateCsv = `name,state,country,isPopular,isActive,slug,seoTitle,seoDescription,seoKeywords
-Mumbai,Maharashtra,India,true,true,mumbai,Find Flatmates in Mumbai,Find rooms and flatmates in Mumbai,"mumbai,flatmates,rooms"
-Pune,Maharashtra,India,false,true,pune,,, "pune,flatmates"
-Nagpur,Maharashtra,India,true,true,nagpur,,, "nagpur,rooms"`;
+    const templateCsv = `name,state,country,communityLink,isPopular,isActive,slug,seoTitle,seoDescription,seoKeywords
+Mumbai,Maharashtra,India,https://chat.whatsapp.com/example-mumbai,true,true,mumbai,Find Flatmates in Mumbai,Find rooms and flatmates in Mumbai,"mumbai,flatmates,rooms"
+Pune,Maharashtra,India,,false,true,pune,,, "pune,flatmates"
+Nagpur,Maharashtra,India,,true,true,nagpur,,, "nagpur,rooms"`;
 
     const blob = new Blob([templateCsv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -158,24 +158,40 @@ Nagpur,Maharashtra,India,true,true,nagpur,,, "nagpur,rooms"`;
         title={title}
         sub={sub}
         actions={
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button className="btn btn-ghost sm" onClick={loadCities}>
-              <RotateCw size={13} /> Refresh
+          <div className="grid grid-cols-1 min-[440px]:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+            <button
+              type="button"
+              className="btn btn-ghost sm whitespace-nowrap justify-center w-full sm:w-auto sm:!flex-none !px-3.5 sm:!px-4"
+              onClick={loadCities}
+            >
+              <RotateCw size={13} className="shrink-0" /> Refresh
             </button>
-            <button className="btn btn-ghost sm" onClick={handleDownloadTemplate}>
-              <Download size={13} /> Download Template
+            <button
+              type="button"
+              className="btn btn-ghost sm whitespace-nowrap justify-center w-full sm:w-auto sm:!flex-none !px-3.5 sm:!px-4"
+              onClick={handleDownloadTemplate}
+            >
+              <Download size={13} className="shrink-0" /> Download Template
             </button>
-            <button className="btn btn-ghost sm" onClick={() => setIsImportOpen(true)}>
-              <Upload size={13} /> Import CSV
+            <button
+              type="button"
+              className="btn btn-ghost sm whitespace-nowrap justify-center w-full sm:w-auto sm:!flex-none !px-3.5 sm:!px-4"
+              onClick={() => setIsImportOpen(true)}
+            >
+              <Upload size={13} className="shrink-0" /> Import CSV
             </button>
-            <button className="btn btn-brand sm" onClick={() => setIsCreateOpen(true)}>
-              <Plus size={13} /> Add City
+            <button
+              type="button"
+              className="btn btn-brand sm whitespace-nowrap justify-center w-full sm:w-auto sm:!flex-none !px-3.5 sm:!px-4"
+              onClick={() => setIsCreateOpen(true)}
+            >
+              <Plus size={13} className="shrink-0" /> Add New
             </button>
           </div>
         }
       />
 
-      <div className="stream" style={{ width: "100%" }}>
+      <div className="stream mt-4" style={{ width: "100%" }}>
         <Card>
           <div className="table-tools">
             <SearchInput
@@ -203,6 +219,7 @@ Nagpur,Maharashtra,India,true,true,nagpur,,, "nagpur,rooms"`;
                   <th>Image</th>
                   <th>City Name & Slug</th>
                   <th>State & Country</th>
+                  <th>Community Link</th>
                   <th>Popular</th>
                   <th>Status</th>
                   <th>Created Date</th>
@@ -212,13 +229,13 @@ Nagpur,Maharashtra,India,true,true,nagpur,,, "nagpur,rooms"`;
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", padding: 34, color: "var(--ink-4)" }}>
+                    <td colSpan={8} style={{ textAlign: "center", padding: 34, color: "var(--ink-4)" }}>
                       Loading cities…
                     </td>
                   </tr>
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", padding: 34, color: "var(--ink-4)" }}>
+                    <td colSpan={8} style={{ textAlign: "center", padding: 34, color: "var(--ink-4)" }}>
                       No cities found matching criteria.
                     </td>
                   </tr>
@@ -262,6 +279,22 @@ Nagpur,Maharashtra,India,true,true,nagpur,,, "nagpur,rooms"`;
                         <span className="text-[11px] text-[var(--ink-3)]">
                           {item.country || "India"}
                         </span>
+                      </td>
+
+                      <td style={{ maxWidth: 190 }}>
+                        {item.communityLink ? (
+                          <a
+                            href={item.communityLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-block max-w-full truncate text-xs font-medium text-amber-700 hover:text-amber-800 underline"
+                            title={item.communityLink}
+                          >
+                            {item.communityLink}
+                          </a>
+                        ) : (
+                          <span className="text-[11px] text-[var(--ink-4)]">—</span>
+                        )}
                       </td>
 
                       <td>

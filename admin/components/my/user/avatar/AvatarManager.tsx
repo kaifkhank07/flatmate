@@ -114,17 +114,17 @@ export default function AvatarManager({
         sub={sub}
         actions={
           <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn btn-ghost sm" onClick={loadAvatars}>
+            <button className="btn btn-ghost sm whitespace-nowrap" onClick={loadAvatars}>
               <RotateCw size={13} /> Refresh
             </button>
-            <button className="btn btn-brand sm" onClick={() => setShowCreateModal(true)}>
-              <Plus size={13} /> Add Avatar
+            <button className="btn btn-brand sm whitespace-nowrap" onClick={() => setShowCreateModal(true)}>
+              <Plus size={13} /> Add New
             </button>
           </div>
         }
       />
 
-      <div className="stream" style={{ width: "100%" }}>
+      <div className="stream mt-4" style={{ width: "100%" }}>
         <Card>
           <div className="table-tools">
             <SearchInput
@@ -232,7 +232,7 @@ export default function AvatarManager({
                           </button>
                           <button
                             className="btn btn-ghost sm"
-                            style={{ color: item.isActive !== false ? "var(--mint-ink)" : "var(--rose-ink)" }}
+                            style={{ color: item.isActive !== false ? "var(--sand-ink)" : "var(--mint-ink)" }}
                             onClick={() => setToggleTarget(item)}
                           >
                             {item.isActive !== false ? "Deactivate" : "Activate"}

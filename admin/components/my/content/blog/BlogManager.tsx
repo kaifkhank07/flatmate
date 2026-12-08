@@ -15,7 +15,7 @@ import { usePageMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
 
 import { Card, Chip } from "@/components/ui";
-import { Eye, FileText, Plus, RotateCw } from "lucide-react";
+import { FileText, Plus, RotateCw } from "lucide-react";
 
 import PageHead from "../../ui/PageHead";
 import SearchInput from "../../ui/SearchInput";
@@ -217,7 +217,7 @@ export default function BlogManager({
           <div style={{ display: "flex", gap: 10 }}>
             <button
               type="button"
-              className="btn btn-ghost sm"
+              className="btn btn-ghost sm whitespace-nowrap"
               onClick={handleRefresh}
               disabled={loading}
             >
@@ -225,14 +225,14 @@ export default function BlogManager({
               {loading ? "Loading..." : "Refresh"}
             </button>
 
-            <Link href={`${basePath}/create`} className="btn btn-brand sm">
-              <Plus size={13} /> Add Blog
+            <Link href={`${basePath}/create`} className="btn btn-brand sm whitespace-nowrap">
+              <Plus size={13} /> Add New
             </Link>
           </div>
         }
       />
 
-      <div className="stream" style={{ width: "100%" }}>
+      <div className="stream mt-4" style={{ width: "100%" }}>
         <Card>
           <div className="table-tools">
             <SearchInput
@@ -274,7 +274,6 @@ export default function BlogManager({
                   <th>Category</th>
                   <th>Status</th>
                   <th>Created Date</th>
-                  <th>Updated Date</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -283,7 +282,7 @@ export default function BlogManager({
                 {loading ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={5}
                       style={{
                         textAlign: "center",
                         padding: 34,
@@ -296,7 +295,7 @@ export default function BlogManager({
                 ) : items.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={5}
                       style={{
                         textAlign: "center",
                         padding: 34,
@@ -390,17 +389,13 @@ export default function BlogManager({
                         {new Date(blog.createdAt).toLocaleDateString("en-IN")}
                       </td>
 
-                      <td style={{ fontSize: 13, color: "var(--ink-3)" }}>
-                        {new Date(blog.updatedAt).toLocaleDateString("en-IN")}
-                      </td>
-
                       <td>
                         <div style={{ display: "flex", gap: 6 }}>
                           <Link
                             href={`${basePath}/${blog._id}`}
                             className="btn btn-ghost sm"
                           >
-                            <Eye size={13} /> View
+                            View
                           </Link>
 
                           <Link
@@ -414,11 +409,12 @@ export default function BlogManager({
                             type="button"
                             className="btn btn-ghost sm"
                             onClick={() => setToggleTarget(blog)}
-                            style={{
-                              color: blog.isActive
-                                ? "var(--rose-ink)"
-                                : "var(--mint-ink)",
-                            }}
+                            // style={{
+                            //   color: blog.isActive
+                            //     ? "var(--rose-ink)"
+                            //     : "var(--mint-ink)",
+                            // }}
+                            style={{ color: blog.isActive !== false ? "var(--sand-ink)" : "var(--mint-ink)" }}
                           >
                             {blog.isActive ? "Deactivate" : "Activate"}
                           </button>

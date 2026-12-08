@@ -555,3 +555,32 @@ export async function getFaqsByPageApi(page: FAQPage) {
   return res.data;
 }
 
+export type EnquiryCategory =
+  | "Account & Login"
+  | "Listing Related"
+  | "Property Enquiry"
+  | "Report a Listing"
+  | "Technical Support"
+  | "Business & Partnerships"
+  | "Other";
+
+export interface CreateEnquiryPayload {
+  name: string;
+  countryCode: string;
+  countryIso2?: string;
+  mobile: string;
+  email?: string;
+  category: EnquiryCategory;
+  message: string;
+  agreedToContact: boolean;
+}
+
+/**
+ * Submit a support / callback enquiry (public)
+ * POST /api/enquiries
+ */
+export async function createEnquiryApi(payload: CreateEnquiryPayload) {
+  const res = await apiClient.post<ApiResponse<any>>("/enquiries", payload);
+  return res.data;
+}
+

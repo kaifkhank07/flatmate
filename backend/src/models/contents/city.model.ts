@@ -12,6 +12,7 @@ export interface ICity extends Document {
     image?: ICityImage;
     state: string;
     country: string;
+    communityLink?: string;
     isPopular: boolean;
     isActive: boolean;
     seo?: {
@@ -59,6 +60,11 @@ const citySchema = new Schema<ICity>(
         country: {
             type: String,
             default: 'India',
+            trim: true,
+        },
+
+        communityLink: {
+            type: String,
             trim: true,
         },
 

@@ -254,7 +254,7 @@ export default function ReviewsManager({
           <div style={{ display: "flex", gap: 10 }}>
             <button
               type="button"
-              className="btn btn-ghost sm"
+              className="btn btn-ghost sm whitespace-nowrap"
               onClick={loadReviews}
               disabled={loading}
             >
@@ -265,7 +265,7 @@ export default function ReviewsManager({
         }
       />
 
-      <div className="stream" style={{ width: "100%" }}>
+      <div className="stream mt-4" style={{ width: "100%" }}>
         <Card>
           {/* Filters Bar */}
           <div className="table-tools flex-wrap gap-3">
@@ -416,8 +416,8 @@ export default function ReviewsManager({
                               item.targetType === "property"
                                 ? "iris"
                                 : item.targetType === "flatmaterequirement"
-                                ? "sand"
-                                : "mint"
+                                  ? "sand"
+                                  : "mint"
                             }
                           >
                             {getTargetTypeLabel(item.targetType)}
@@ -603,8 +603,8 @@ export default function ReviewsManager({
                           detailsModalReview.targetType === "property"
                             ? "iris"
                             : detailsModalReview.targetType === "flatmaterequirement"
-                            ? "sand"
-                            : "mint"
+                              ? "sand"
+                              : "mint"
                         }
                       >
                         {getTargetTypeLabel(detailsModalReview.targetType)}
@@ -632,11 +632,11 @@ export default function ReviewsManager({
                         <span className="font-semibold text-slate-800">
                           {typeof detailsModalReview.reviewerId === "object"
                             ? [
-                                detailsModalReview.reviewerId.firstName,
-                                detailsModalReview.reviewerId.lastName,
-                              ]
-                                .filter(Boolean)
-                                .join(" ") || "User"
+                              detailsModalReview.reviewerId.firstName,
+                              detailsModalReview.reviewerId.lastName,
+                            ]
+                              .filter(Boolean)
+                              .join(" ") || "User"
                             : "User"}
                         </span>
                       </div>

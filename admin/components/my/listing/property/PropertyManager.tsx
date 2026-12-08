@@ -224,17 +224,17 @@ export default function PropertyManager({
         sub={sub}
         actions={
           <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn btn-ghost sm" onClick={loadProperties}>
+            <button className="btn btn-ghost sm whitespace-nowrap" onClick={loadProperties}>
               <Icon name="refresh" size={13} /> Refresh
             </button>
-            <Link href={`${basePath}/create`} className="btn btn-brand sm">
-              + Add Property
+            <Link href={`${basePath}/create`} className="btn btn-brand sm whitespace-nowrap">
+              + Add New
             </Link>
           </div>
         }
       />
 
-      <div className="stream" style={{ width: "100%" }}>
+      <div className="stream mt-4" style={{ width: "100%" }}>
         <Card>
           <div className="table-tools flex-wrap gap-3">
             {/* Search Input */}

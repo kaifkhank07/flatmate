@@ -86,6 +86,8 @@ interface AuthState {
   initializeAuth: () => Promise<void>;
 }
 
+let initAuthPromise: Promise<void> | null = null;
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   profile: null,
@@ -894,20 +896,34 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   /**
    * Initialize Auth by checking HTTP-only Cookie with backend
-   * GET /api/users/me
+   * GET /api/users/me (silently refreshes expired accessToken via 30d refreshToken cookie)
    */
   initializeAuth: async () => {
-    try {
-      const response = await apiClient.get<AuthApiResponse<{ user: User; profile?: UserProfile }>>('/users/me');
-      if (response.data?.success && response.data?.data?.user) {
-        set({
-          user: response.data.data.user,
-          profile: response.data.data.profile || null,
-          isAuthenticated: true,
-          isInitialized: true,
-          isLoading: false,
-        });
-      } else {
+    if (initAuthPromise) {
+      return initAuthPromise;
+    }
+
+    initAuthPromise = (async () => {
+      try {
+        const response = await apiClient.get<AuthApiResponse<{ user: User; profile?: UserProfile }>>('/users/me');
+        if (response.data?.success && response.data?.data?.user) {
+          set({
+            user: response.data.data.user,
+            profile: response.data.data.profile || null,
+            isAuthenticated: true,
+            isInitialized: true,
+            isLoading: false,
+          });
+        } else {
+          set({
+            user: null,
+            profile: null,
+            isAuthenticated: false,
+            isInitialized: true,
+            isLoading: false,
+          });
+        }
+      } catch {
         set({
           user: null,
           profile: null,
@@ -915,15 +931,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isInitialized: true,
           isLoading: false,
         });
+      } finally {
+        initAuthPromise = null;
       }
-    } catch {
-      set({
-        user: null,
-        profile: null,
-        isAuthenticated: false,
-        isInitialized: true,
-        isLoading: false,
-      });
-    }
+    })();
+
+    return initAuthPromise;
   },
 }));

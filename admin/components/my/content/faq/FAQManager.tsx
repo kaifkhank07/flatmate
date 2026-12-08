@@ -144,17 +144,17 @@ export default function FAQManager({
         sub={sub}
         actions={
           <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn btn-ghost sm" onClick={loadFaqs}>
+            <button className="btn btn-ghost sm whitespace-nowrap" onClick={loadFaqs}>
               <Icon name="refresh" size={13} /> Refresh
             </button>
-            <button className="btn btn-brand sm" onClick={() => setIsCreateDialogOpen(true)}>
-              + Add FAQ
+            <button className="btn btn-brand sm whitespace-nowrap" onClick={() => setIsCreateDialogOpen(true)}>
+              + Add New
             </button>
           </div>
         }
       />
 
-      <div className="stream" style={{ width: "100%" }}>
+      <div className="stream mt-4" style={{ width: "100%" }}>
         {/* Page Selector Tabs */}
         <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1">
           {PAGE_TABS.map((tab) => {

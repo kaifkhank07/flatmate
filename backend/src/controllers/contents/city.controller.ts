@@ -5,6 +5,7 @@ import { logger } from '../../utils/logger.util';
 import { uploadToS3, deleteFile, extractKeyFromUrl } from '../../services/aws/s3.service';
 import { sanitizeFileName } from '../../utils/fileValidation.util';
 import { parseCsvBuffer, RawCsvRow } from '../../utils/csv.util';
+import { parseOptionalHttpUrl } from '../../validations/contents/city.validation';
 import { Types } from 'mongoose';
 import path from 'path';
 
@@ -74,7 +75,7 @@ const generateSlug = (name: string): string => {
 export const createCity = async (req: Request, res: Response): Promise<Response> => {
   let uploadedKey: string | undefined;
   try {
-    const { name, state, country, isPopular, isActive, seo } = req.body;
+    const { name, state, country, communityLink, isPopular, isActive, seo } = req.body;
 
     if (!name || typeof name !== 'string' || !name.trim()) {
       return sendError(res, 'City name is required', 400);
@@ -119,11 +120,14 @@ export const createCity = async (req: Request, res: Response): Promise<Response>
       }
     }
 
+    const parsedCommunityLink = parseOptionalHttpUrl(communityLink);
+
     const city = await City.create({
       name: trimmedName,
       slug,
       state: state.trim(),
       country: country ? country.trim() : 'India',
+      communityLink: parsedCommunityLink.value,
       image: imageObj,
       isPopular: isPopular === true || isPopular === 'true',
       isActive: isActive !== false && isActive !== 'false',
@@ -251,7 +255,7 @@ export const updateCity = async (req: Request, res: Response): Promise<Response>
     if (!city) return sendError(res, 'City not found', 404);
 
     const oldImageKey = city.image?.key || extractKeyFromUrl(city.image?.url);
-    const { name, state, country, isPopular, isActive, seo, removeImage } = req.body;
+    const { name, state, country, communityLink, isPopular, isActive, seo, removeImage } = req.body;
 
     if (name !== undefined) {
       if (typeof name !== 'string' || !name.trim()) {
@@ -270,6 +274,14 @@ export const updateCity = async (req: Request, res: Response): Promise<Response>
 
     if (country !== undefined) {
       city.country = String(country).trim() || 'India';
+    }
+
+    if (communityLink !== undefined) {
+      const parsedCommunityLink = parseOptionalHttpUrl(communityLink);
+      if (!parsedCommunityLink.valid) {
+        return sendError(res, 'Community link must be a valid HTTP or HTTPS URL', 400);
+      }
+      city.communityLink = parsedCommunityLink.value;
     }
 
     if (isPopular !== undefined) {
@@ -425,6 +437,7 @@ export interface SkippedCityRow {
   name?: string;
   state?: string;
   country?: string;
+  communityLink?: string;
   isPopular?: boolean | string;
   isActive?: boolean | string;
   slug?: string;
@@ -489,6 +502,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
       name: string;
       state: string;
       country: string;
+      communityLink?: string;
       isPopular: boolean;
       isActive: boolean;
       slug: string;
@@ -500,6 +514,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
       rawName: string;
       rawState: string;
       rawCountry: string;
+      rawCommunityLink?: string;
       rawIsPopular: any;
       rawIsActive: any;
       rawSlug: any;
@@ -515,6 +530,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
       const rawName = getColValue(row, 'name') || '';
       const rawState = getColValue(row, 'state') || '';
       const rawCountry = getColValue(row, 'country') || 'India';
+      const rawCommunityLink = getColValue(row, 'communityLink');
       const rawIsPopular = getColValue(row, 'isPopular');
       const rawIsActive = getColValue(row, 'isActive');
       const rawSlug = getColValue(row, 'slug');
@@ -530,6 +546,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
           name: rawName,
           state: rawState,
           country: rawCountry,
+          communityLink: rawCommunityLink,
           isPopular: rawIsPopular,
           isActive: rawIsActive,
           slug: rawSlug,
@@ -545,10 +562,28 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
           name: rawName,
           state: rawState,
           country: rawCountry,
+          communityLink: rawCommunityLink,
           isPopular: rawIsPopular,
           isActive: rawIsActive,
           slug: rawSlug,
           reason: 'State name is required',
+        });
+        continue;
+      }
+
+      // Validation: communityLink
+      const parsedCommunityLink = parseOptionalHttpUrl(rawCommunityLink);
+      if (!parsedCommunityLink.valid) {
+        skippedRows.push({
+          rowNumber,
+          name: rawName,
+          state: rawState,
+          country: rawCountry,
+          communityLink: rawCommunityLink,
+          isPopular: rawIsPopular,
+          isActive: rawIsActive,
+          slug: rawSlug,
+          reason: 'Invalid communityLink URL',
         });
         continue;
       }
@@ -561,6 +596,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
           name: rawName,
           state: rawState,
           country: rawCountry,
+          communityLink: rawCommunityLink,
           isPopular: rawIsPopular,
           isActive: rawIsActive,
           slug: rawSlug,
@@ -577,6 +613,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
           name: rawName,
           state: rawState,
           country: rawCountry,
+          communityLink: rawCommunityLink,
           isPopular: rawIsPopular,
           isActive: rawIsActive,
           slug: rawSlug,
@@ -596,6 +633,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
           name: rawName,
           state: rawState,
           country: rawCountry,
+          communityLink: rawCommunityLink,
           isPopular: rawIsPopular,
           isActive: rawIsActive,
           slug: rawSlug,
@@ -612,6 +650,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
           name: rawName,
           state: rawState,
           country: rawCountry,
+          communityLink: rawCommunityLink,
           isPopular: rawIsPopular,
           isActive: rawIsActive,
           slug,
@@ -647,6 +686,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
         name: rawName,
         state: rawState,
         country: rawCountry || 'India',
+        communityLink: parsedCommunityLink.value,
         isPopular: parsedPopular.value,
         isActive: parsedActive.value,
         slug,
@@ -654,6 +694,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
         rawName,
         rawState,
         rawCountry,
+        rawCommunityLink,
         rawIsPopular,
         rawIsActive,
         rawSlug,
@@ -684,6 +725,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
             name: item.rawName,
             state: item.rawState,
             country: item.rawCountry,
+            communityLink: item.rawCommunityLink,
             isPopular: item.rawIsPopular,
             isActive: item.rawIsActive,
             slug: item.slug,
@@ -698,6 +740,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
             name: item.rawName,
             state: item.rawState,
             country: item.rawCountry,
+            communityLink: item.rawCommunityLink,
             isPopular: item.rawIsPopular,
             isActive: item.rawIsActive,
             slug: item.slug,
@@ -717,6 +760,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
             slug: item.slug,
             state: item.state,
             country: item.country,
+            communityLink: item.communityLink,
             isPopular: item.isPopular,
             isActive: item.isActive,
             seo: item.seo,
@@ -731,6 +775,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
               name: item.rawName,
               state: item.rawState,
               country: item.rawCountry,
+              communityLink: item.rawCommunityLink,
               isPopular: item.rawIsPopular,
               isActive: item.rawIsActive,
               slug: item.slug,
@@ -743,6 +788,7 @@ export const importCities = async (req: Request, res: Response): Promise<Respons
               name: item.rawName,
               state: item.rawState,
               country: item.rawCountry,
+              communityLink: item.rawCommunityLink,
               isPopular: item.rawIsPopular,
               isActive: item.rawIsActive,
               slug: item.slug,

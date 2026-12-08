@@ -209,17 +209,17 @@ export default function UsersManager({
         sub={sub}
         actions={
           <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn btn-ghost sm" onClick={loadUsers}>
+            <button className="btn btn-ghost sm whitespace-nowrap" onClick={loadUsers}>
               <RotateCw size={13} /> Refresh
             </button>
-            <button className="btn btn-brand sm" onClick={() => setShowCreateModal(true)}>
-              <Plus size={13} /> Add New User
+            <button className="btn btn-brand sm whitespace-nowrap" onClick={() => setShowCreateModal(true)}>
+              <Plus size={13} /> Add New
             </button>
           </div>
         }
       />
 
-      <div className="stream" style={{ width: "100%" }}>
+      <div className="stream mt-4" style={{ width: "100%" }}>
         <Card>
           <div className="table-tools">
             <SearchInput
@@ -406,7 +406,8 @@ export default function UsersManager({
                                 ) : (
                                   <button
                                     className="btn btn-ghost sm"
-                                    style={{ color: "var(--rose-ink)" }}
+                                    // style={{ color: "var(--rose-ink)" }}
+                                    style={{ color: "var(--sand-ink)" }}
                                     onClick={() => setStatusTarget(u)}
                                   >
                                     Deactivate

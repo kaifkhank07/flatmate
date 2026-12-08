@@ -121,17 +121,17 @@ export default function PropertyAmenitiesManager({
         sub={sub}
         actions={
           <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn btn-ghost sm" onClick={loadAmenities}>
+            <button className="btn btn-ghost sm whitespace-nowrap" onClick={loadAmenities}>
               <RotateCw size={13} /> Refresh
             </button>
-            <button className="btn btn-brand sm" onClick={() => setShowCreateModal(true)}>
-              <Plus size={13} /> Add Property Amenity
+            <button className="btn btn-brand sm whitespace-nowrap" onClick={() => setShowCreateModal(true)}>
+              <Plus size={13} /> Add New
             </button>
           </div>
         }
       />
 
-      <div className="stream" style={{ width: "100%" }}>
+      <div className="stream mt-4" style={{ width: "100%" }}>
         <Card>
           <div className="table-tools">
             <SearchInput

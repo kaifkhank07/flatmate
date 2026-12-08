@@ -31,6 +31,7 @@ import blogRoutes from './contents/blog.routes';
 import faqRoutes from './contents/faq.routes';
 import rentalGuideRoutes from './contents/rentalGuide.routes';
 import cityRoutes from './contents/city.routes';
+import enquiryRoutes from './contents/enquiry.routes';
 import dashboardRoutes from './dashboard/dashboard.routes';
 
 const router = Router();
@@ -77,6 +78,7 @@ router.use('/blogs', blogRoutes);
 
 router.use('/faqs', faqRoutes);
 router.use('/rental-guides', rentalGuideRoutes);
+router.use('/enquiries', enquiryRoutes);
 
 export default router;
 

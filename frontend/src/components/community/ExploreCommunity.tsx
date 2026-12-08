@@ -1,10 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { ArrowUpRight } from "lucide-react";
 import SectionHeading from "@/components/utils/SectionHeading";
 import { ViewReveal } from "@/components/animation";
-import { useCommunityGroups, CommunityItem } from "@/data/community";
+import { useCityStore } from "@/store/useCityStore";
+import { CityItem } from "@/types/city";
 
 function WhatsAppIcon({ className = "w-5 h-5" }: { className?: string }) {
   return (
@@ -14,10 +15,10 @@ function WhatsAppIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
-function CommunityCard({ item }: { item: CommunityItem }) {
+function CommunityCard({ item }: { item: CityItem }) {
   return (
     <a
-      href={item.whatsappLink}
+      href={item.communityLink}
       target="_blank"
       rel="noopener noreferrer"
       className="w-full h-full bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-5 drop-shadow-lg border border-gray-100/90 hover:-translate-y-1 transition-all duration-300 group"
@@ -30,7 +31,7 @@ function CommunityCard({ item }: { item: CommunityItem }) {
           </div>
           <div className="min-w-0">
             <h3 className="text-base sm:text-lg font-medium text-black tracking-tight truncate">
-              {item.city}
+              {item.name}
             </h3>
             <p className="text-xs sm:text-sm font-regular text-black/50 truncate">
               {item.name}
@@ -40,8 +41,7 @@ function CommunityCard({ item }: { item: CommunityItem }) {
 
         {/* Community Description */}
         <p className="text-sm sm:text-base font-regular text-black/80 leading-relaxed">
-          {item.description ||
-            `Connect with verified flatmates, rooms, and shared apartments in ${item.city}.`}
+          {`Connect with verified flatmates, rooms, and shared apartments in ${item.name}.`}
         </p>
       </div>
 
@@ -61,7 +61,13 @@ function CommunityCard({ item }: { item: CommunityItem }) {
  * Displays city-wise WhatsApp community groups in a responsive grid layout matching CityList.
  */
 export default function ExploreCommunity() {
-  const communityGroups = useCommunityGroups();
+  const { cities, loadingCities, errorCities, fetchCities } = useCityStore();
+
+  useEffect(() => {
+    fetchCities();
+  }, [fetchCities]);
+
+  const communities = cities.filter((item) => item.communityLink);
 
   return (
     <section className="w-full py-12 sm:py-14 md:py-16 lg:py-20 px-4 sm:px-6 lg:px-16 overflow-hidden">
@@ -77,16 +83,38 @@ export default function ExploreCommunity() {
 
         {/* Community Grid matching CityList */}
         <ViewReveal duration={900} startDelay={150}>
-          {communityGroups.length > 0 ? (
+          {loadingCities ? (
+            <div className="w-full grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4 sm:gap-6 md:gap-8">
+              {Array.from({ length: 10 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="w-full h-40 xs:h-44 sm:h-56 md:h-64 lg:h-72 bg-[#F2FAFD] rounded-2xl sm:rounded-3xl animate-pulse"
+                />
+              ))}
+            </div>
+          ) : errorCities ? (
+            <div className="text-center py-12 px-4 bg-[#F2FAFD] rounded-2xl sm:rounded-3xl border border-gray-100/80">
+              <p className="text-gray-600 font-medium text-base mb-4">
+                Unable to load cities right now.
+              </p>
+              <button
+                type="button"
+                onClick={() => fetchCities()}
+                className="px-6 py-2.5 bg-brand-blue text-white rounded-full text-sm font-medium hover:bg-blue-600 transition-colors cursor-pointer"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : communities.length > 0 ? (
             <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 md:gap-8 cursor-pointer">
-              {communityGroups.map((item) => (
-                <CommunityCard key={item.id} item={item} />
+              {communities.map((item, index) => (
+                <CommunityCard key={`${item._id || item.slug}-${index}`} item={item} />
               ))}
             </div>
           ) : (
             <div className="text-center py-12 px-4 bg-[#F2FAFD] rounded-2xl sm:rounded-3xl border border-gray-100/80">
               <p className="text-gray-500 font-medium text-base">
-                No community groups available at the moment.
+                No communities available at the moment.
               </p>
             </div>
           )}

@@ -763,6 +763,7 @@ export interface CityItem {
   image?: CityImage;
   state: string;
   country: string;
+  communityLink?: string;
   isPopular: boolean;
   isActive: boolean;
   seo?: CitySEO;
@@ -796,6 +797,7 @@ export async function createCityApi(
     state: string;
     slug?: string;
     country?: string;
+    communityLink?: string;
     isPopular?: boolean;
     isActive?: boolean;
     seo?: CitySEO;
@@ -809,7 +811,7 @@ export async function createCityApi(
 
 export async function updateCityApi(
   cityId: string,
-  payload: FormData | Partial<CityItem>
+  payload: FormData | (Partial<Omit<CityItem, "communityLink">> & { communityLink?: string | null; removeImage?: boolean })
 ) {
   return apiFetch<CityItem>(`/cities/${cityId}`, {
     method: "PUT",
@@ -833,6 +835,7 @@ export interface SkippedCityRow {
   name?: string;
   state?: string;
   country?: string;
+  communityLink?: string;
   isPopular?: boolean | string;
   isActive?: boolean | string;
   slug?: string;
@@ -2235,4 +2238,90 @@ export async function updateAdminNotificationPreferences(
     method: "PATCH",
     body: JSON.stringify(payload),
   });
+}
+
+// ==========================================
+// Support Enquiry APIs
+// ==========================================
+
+export type EnquiryStatus = "new" | "read" | "in_progress" | "resolved" | "closed";
+
+export type EnquiryCategory =
+  | "Account & Login"
+  | "Listing Related"
+  | "Property Enquiry"
+  | "Report a Listing"
+  | "Technical Support"
+  | "Business & Partnerships"
+  | "Other";
+
+export interface EnquiryItem {
+  _id: string;
+  name: string;
+  countryCode: string;
+  countryIso2?: string;
+  mobile: string;
+  email?: string;
+  category: EnquiryCategory;
+  message: string;
+  agreedToContact: boolean;
+  status: EnquiryStatus;
+  adminNotes?: string;
+  readAt?: string;
+  resolvedBy?: {
+    _id: string;
+    name?: string;
+    email?: string;
+    role?: string;
+  } | null;
+  resolvedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type EnquiryStatusCounts = Record<EnquiryStatus | "all", number>;
+
+export async function fetchEnquiries(params?: {
+  page?: number;
+  limit?: number;
+  status?: string;
+  category?: string;
+  search?: string;
+}) {
+  const query = new URLSearchParams();
+  if (params?.page) query.append("page", params.page.toString());
+  if (params?.limit) query.append("limit", params.limit.toString());
+  if (params?.status && params.status !== "all") query.append("status", params.status);
+  if (params?.category && params.category !== "all") query.append("category", params.category);
+  if (params?.search) query.append("search", params.search);
+
+  const queryString = query.toString();
+  const endpoint = queryString ? `/enquiries?${queryString}` : "/enquiries";
+
+  return apiFetch<{
+    enquiries: EnquiryItem[];
+    statusCounts: EnquiryStatusCounts;
+    pagination: PaginationMeta;
+  }>(endpoint);
+}
+
+export async function fetchEnquiryById(enquiryId: string) {
+  return apiFetch<EnquiryItem>(`/enquiries/${enquiryId}`);
+}
+
+export async function updateEnquiryStatusApi(
+  enquiryId: string,
+  payload: {
+    status: EnquiryStatus;
+    adminNotes?: string;
+  }
+) {
+  return apiFetch<EnquiryItem>(`/enquiries/${enquiryId}/status`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteEnquiryApi(enquiryId: string) {
+  return apiFetch(`/enquiries/${enquiryId}`, { method: "DELETE" });
 }

@@ -143,6 +143,7 @@ export interface CityItem {
   name: string;
   slug: string;
   state?: string;
+  communityLink?: string;
   isActive?: boolean;
   image?: {
     url?: string;

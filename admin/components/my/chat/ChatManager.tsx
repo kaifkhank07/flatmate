@@ -117,7 +117,7 @@ export default function ChatManager({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <PageHead
         eyebrow={eyebrow}
         title={title}
@@ -152,9 +152,9 @@ export default function ChatManager({
       </div>
 
       {/* Main Grid View */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[620px] relative z-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:min-h-[620px] relative z-10">
         {/* Left Column: Conversation List */}
-        <div className={`lg:col-span-5 xl:col-span-4 flex flex-col gap-4 ${selectedConversation ? "hidden lg:flex" : "flex"}`}>
+        <div className={`min-w-0 lg:col-span-5 xl:col-span-4 flex flex-col gap-4 ${selectedConversation ? "hidden lg:flex" : "flex"}`}>
           <ChatConversationList
             conversations={conversations}
             selectedConversation={selectedConversation}
@@ -166,7 +166,7 @@ export default function ChatManager({
         </div>
 
         {/* Right Column: Chat Messages View */}
-        <div className={`lg:col-span-7 xl:col-span-8 flex flex-col ${!selectedConversation ? "hidden lg:flex" : "flex"}`}>
+        <div className={`min-w-0 lg:col-span-7 xl:col-span-8 flex flex-col ${!selectedConversation ? "hidden lg:flex" : "flex"}`}>
           <ChatMessageViewer
             selectedConversation={selectedConversation}
             messages={messages}

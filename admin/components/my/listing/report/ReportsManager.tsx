@@ -261,7 +261,7 @@ export default function ReportsManager({
                     <div style={{ display: "flex", gap: 10 }}>
                         <button
                             type="button"
-                            className="btn btn-ghost sm"
+                            className="btn btn-ghost sm whitespace-nowrap"
                             onClick={loadReports}
                             disabled={loading}
                         >
@@ -272,7 +272,7 @@ export default function ReportsManager({
                 }
             />
 
-            <div className="stream" style={{ width: "100%" }}>
+            <div className="stream mt-4" style={{ width: "100%" }}>
                 <Card>
                     {/* Filters */}
                     <div className="table-tools flex-wrap gap-3">

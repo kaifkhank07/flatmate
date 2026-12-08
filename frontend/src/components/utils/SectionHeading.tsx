@@ -119,7 +119,7 @@ export default function SectionHeading({
     <div className={`w-full space-y-2 ${isCenter ? "text-center" : "text-left"} ${className}`}>
       {heading && (
         <div className={`flex items-center gap-2 ${isCenter ? "justify-center" : "justify-start"}`}>
-          <span className="text-base sm:text-lg font-regular tracking-[0.2em] uppercase">
+          <span className="font-roboto-serif text-base sm:text-lg font-meidium tracking-[0.2em] uppercase">
             {heading}
           </span>
         </div>

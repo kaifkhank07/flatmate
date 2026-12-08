@@ -123,7 +123,7 @@ export default function BlogCategoryManager({
           <div style={{ display: "flex", gap: 10 }}>
             <button
               type="button"
-              className="btn btn-ghost sm"
+              className="btn btn-ghost sm whitespace-nowrap"
               onClick={loadCategories}
               disabled={loading}
             >
@@ -133,16 +133,16 @@ export default function BlogCategoryManager({
 
             <button
               type="button"
-              className="btn btn-brand sm"
+              className="btn btn-brand sm whitespace-nowrap"
               onClick={() => setShowCreateModal(true)}
             >
-              <Plus size={13} /> Add Blog Category
+              <Plus size={13} /> Add New
             </button>
           </div>
         }
       />
 
-      <div className="stream" style={{ width: "100%" }}>
+      <div className="stream mt-4" style={{ width: "100%" }}>
         <Card>
           <div className="table-tools">
             <SearchInput
@@ -275,11 +275,8 @@ export default function BlogCategoryManager({
                             type="button"
                             className="btn btn-ghost sm"
                             onClick={() => setToggleTarget(item)}
-                            style={{
-                              color: item.isActive
-                                ? "var(--rose-ink)"
-                                : "var(--mint-ink)",
-                            }}
+                            // style={{ color: item.isActive ? "var(--rose-ink)" : "var(--mint-ink)"}}
+                            style={{ color: item.isActive !== false ? "var(--sand-ink)" : "var(--mint-ink)" }}
                           >
                             {item.isActive ? "Deactivate" : "Activate"}
                           </button>

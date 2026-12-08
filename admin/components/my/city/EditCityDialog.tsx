@@ -23,6 +23,7 @@ export default function EditCityDialog({
   const [name, setName] = useState("");
   const [state, setState] = useState("");
   const [country, setCountry] = useState("India");
+  const [communityLink, setCommunityLink] = useState("");
   const [isPopular, setIsPopular] = useState(false);
   const [isActive, setIsActive] = useState(true);
 
@@ -43,6 +44,7 @@ export default function EditCityDialog({
       setName(city.name);
       setState(city.state);
       setCountry(city.country || "India");
+      setCommunityLink(city.communityLink || "");
       setIsPopular(!!city.isPopular);
       setIsActive(city.isActive !== false);
       setSelectedFile(null);
@@ -69,6 +71,20 @@ export default function EditCityDialog({
       return;
     }
 
+    const trimmedCommunityLink = communityLink.trim();
+    if (trimmedCommunityLink) {
+      try {
+        const parsed = new URL(trimmedCommunityLink);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          toast("Community link must start with http:// or https://");
+          return;
+        }
+      } catch {
+        toast("Please enter a valid community link URL");
+        return;
+      }
+    }
+
     setSubmitting(true);
 
     const keywordsArr = seoKeywords
@@ -91,6 +107,7 @@ export default function EditCityDialog({
       formData.append("name", name.trim());
       formData.append("state", state.trim());
       formData.append("country", country.trim() || "India");
+      formData.append("communityLink", trimmedCommunityLink);
       formData.append("isPopular", String(isPopular));
       formData.append("isActive", String(isActive));
       if (seoObj) {
@@ -105,6 +122,7 @@ export default function EditCityDialog({
         name: name.trim(),
         state: state.trim(),
         country: country.trim() || "India",
+        communityLink: trimmedCommunityLink || null,
         isPopular,
         isActive,
         seo: seoObj,
@@ -196,6 +214,21 @@ export default function EditCityDialog({
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               placeholder="e.g. India"
+              disabled={submitting}
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all"
+            />
+          </div>
+
+          {/* Community Link */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              Community Link (Optional)
+            </label>
+            <input
+              type="url"
+              value={communityLink}
+              onChange={(e) => setCommunityLink(e.target.value)}
+              placeholder="https://chat.whatsapp.com/..."
               disabled={submitting}
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all"
             />

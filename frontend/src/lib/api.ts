@@ -39,7 +39,6 @@ const AUTH_ENDPOINTS_TO_SKIP_REFRESH = [
   '/users/login',
   '/users/register',
   '/users/refresh-token',
-  '/users/me',
   '/auth/mobile/login',
   '/auth/mobile/register',
   '/auth/mobile/register/verify-otp',
@@ -72,13 +71,15 @@ apiClient.interceptors.response.use(
     const isAuthEndpoint = AUTH_ENDPOINTS_TO_SKIP_REFRESH.some((endpoint) =>
       requestUrl.includes(endpoint)
     );
+    const isAuthBootstrapRequest =
+      requestUrl === '/users/me' || requestUrl.endsWith('/users/me');
 
     // If 401 received on a protected request and we haven't retried yet
     if (status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
 
-      // If user is already known to be unauthenticated, skip triggering refresh
-      if (typeof window !== 'undefined') {
+      // Skip refresh for unauthenticated callers except initial /users/me session bootstrap
+      if (typeof window !== 'undefined' && !isAuthBootstrapRequest) {
         try {
           // eslint-disable-next-line @typescript-eslint/no-require-imports
           const { useAuthStore } = require('@/store/useAuthStore');

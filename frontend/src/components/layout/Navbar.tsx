@@ -44,8 +44,8 @@ export default function Navbar({ activeItem }: NavbarProps) {
     { label: "Home", href: "/" },
     { label: "Listings", href: "/listing" },
     { label: "About Us", href: "/about" },
-    // { label: "Contact Us", href: "/contact" },
     { label: "Blogs", href: "/blog" },
+    { label: "Support", href: "/support" },
   ];
 
   // Close profile dropdown when clicking outside

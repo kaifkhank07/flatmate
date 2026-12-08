@@ -44,7 +44,7 @@ export default function Footer() {
                 width={140}
                 height={44}
                 // className="h-12 md:h-16 w-auto object-contain"
-                className="h-12 sm:h-14 md:h-20 lg:h-22 w-auto object-contain"
+                className="h-16 sm:h-18 md:h-20 lg:h-22 w-auto object-contain"
                 priority
               />
             </Link>

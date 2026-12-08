@@ -28,6 +28,7 @@ interface UserSelectDropdownProps {
   onSelectUser: (user: UserItem | null) => void;
   excludeUserId?: string | null;
   placeholder?: string;
+  className?: string;
 }
 
 function UserSelectDropdown({
@@ -36,6 +37,7 @@ function UserSelectDropdown({
   onSelectUser,
   excludeUserId,
   placeholder = "Search or select user...",
+  className = "",
 }: UserSelectDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -78,15 +80,15 @@ function UserSelectDropdown({
   const filteredUsers = users.filter((u) => u._id !== excludeUserId);
 
   return (
-    <div className="relative flex-1 min-w-[200px]" ref={dropdownRef}>
+    <div className={`relative w-full min-w-0 ${className}`} ref={dropdownRef}>
       <label className="block text-[11px] font-bold text-[var(--ink-3)] uppercase tracking-wider mb-1.5">
         {label}
       </label>
 
       {selectedUser ? (
         <div className="h-[44px] flex items-center justify-between px-3 rounded-xl bg-[var(--card-2)] border border-[var(--hair-2)] text-[var(--ink)] shadow-sm">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Avatar name={getUserName(selectedUser)} src={getUserAvatarSrc(selectedUser)} size={26} />
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <Avatar name={getUserName(selectedUser)} src={getUserAvatarSrc(selectedUser)} size={26} className="shrink-0" />
             <div className="min-w-0 text-xs leading-tight">
               <div className="flex items-center gap-1.5">
                 <span className="font-semibold text-[var(--ink)] truncate">{getUserName(selectedUser)}</span>
@@ -158,7 +160,7 @@ function UserSelectDropdown({
                       }}
                       className="flex items-center gap-2.5 p-2 rounded-lg cursor-pointer hover:bg-[var(--ember-soft)] hover:text-[var(--ember-ink)] text-xs text-[var(--ink)] transition-colors"
                     >
-                      <Avatar name={getUserName(user)} src={getUserAvatarSrc(user)} size={26} />
+                      <Avatar name={getUserName(user)} src={getUserAvatarSrc(user)} size={26} className="shrink-0" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <span className="font-semibold truncate">{getUserName(user)}</span>
@@ -204,10 +206,10 @@ export default function ChatUserSelectFilter({
   const isFiltered = Boolean(search || user1 || user2);
 
   return (
-    <Card className="p-4 space-y-3 relative z-30">
-      <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4">
+    <Card className="p-3.5 sm:p-4 space-y-3 relative z-30">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 sm:gap-4 items-end">
         {/* Search Conversations */}
-        <div className="flex-1 w-full min-w-[220px]">
+        <div className="w-full min-w-0 md:col-span-2 xl:col-span-4">
           <label className="block text-[11px] font-bold text-[var(--ink-3)] uppercase tracking-wider mb-1.5">
             Search Conversations
           </label>
@@ -240,6 +242,7 @@ export default function ChatUserSelectFilter({
           onSelectUser={onUser1Change}
           excludeUserId={user2?._id}
           placeholder="Search or select user..."
+          className={isFiltered ? "xl:col-span-3" : "xl:col-span-4"}
         />
 
         {/* User 2 Selector */}
@@ -249,11 +252,12 @@ export default function ChatUserSelectFilter({
           onSelectUser={onUser2Change}
           excludeUserId={user1?._id}
           placeholder="Search or select user..."
+          className={isFiltered ? "xl:col-span-3" : "xl:col-span-4"}
         />
 
         {/* Reset Filter Button */}
         {isFiltered && (
-          <div className="flex items-center self-end h-[44px]">
+          <div className="md:col-span-2 xl:col-span-2 flex items-center justify-end xl:h-[44px]">
             <ResetFilterButton onClick={onReset} visible={isFiltered} />
           </div>
         )}
@@ -261,9 +265,9 @@ export default function ChatUserSelectFilter({
 
       {/* Helper notice when both users are selected */}
       {user1 && user2 && (
-        <div className="text-[11.5px] font-medium text-[var(--ember-ink)] bg-[var(--ember-soft)] border border-[var(--ember-2)] rounded-xl px-3.5 py-2 flex items-center gap-2">
-          <Info size={14} />
-          <span>
+        <div className="text-[11.5px] font-medium text-[var(--ember-ink)] bg-[var(--ember-soft)] border border-[var(--ember-2)] rounded-xl px-3.5 py-2 flex items-start sm:items-center gap-2">
+          <Info size={14} className="shrink-0 mt-0.5 sm:mt-0" />
+          <span className="min-w-0 break-words">
             Showing exact conversation between <strong>{getUserName(user1)}</strong> and <strong>{getUserName(user2)}</strong>
           </span>
         </div>

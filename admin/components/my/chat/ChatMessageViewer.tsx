@@ -51,9 +51,9 @@ export default function ChatMessageViewer({
   const participant2 = selectedConversation?.participants?.[1] || null;
 
   return (
-    <Card className="flex-1 flex flex-col p-0 overflow-hidden min-h-[580px]">
+    <Card className="flex-1 flex flex-col p-0 overflow-hidden min-w-0 min-h-[440px] sm:min-h-[520px] lg:min-h-[580px]">
       {!selectedConversation ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-12 text-center text-[var(--ink-3)] space-y-4">
+        <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-12 text-center text-[var(--ink-3)] space-y-4">
           <div className="w-16 h-16 rounded-2xl bg-[var(--ember-soft)] border border-[var(--ember-2)] flex items-center justify-center text-[var(--ember)] mb-1 shadow-sm">
             <MessageCircle size={32} />
           </div>
@@ -67,53 +67,63 @@ export default function ChatMessageViewer({
       ) : (
         <>
           {/* Chat Header */}
-          <div className="p-4 bg-[var(--card-2)] border-b border-[var(--hair)] flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                className="lg:hidden p-1.5 text-[var(--ink-3)] hover:text-[var(--ink)] rounded-lg hover:bg-[var(--canvas-2)]"
-                onClick={onClearSelected}
-              >
-                <ChevronLeft size={18} />
-              </button>
+          <div className="p-3 sm:p-4 bg-[var(--card-2)] border-b border-[var(--hair)] flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={onClearSelected}
+              aria-label="Back to conversations"
+              className="lg:hidden inline-flex items-center gap-1 px-2 py-1.5 text-xs font-semibold text-[var(--ink-2)] hover:text-[var(--ink)] rounded-lg bg-[var(--card)] border border-[var(--hair)] hover:bg-[var(--canvas-2)] transition-colors shrink-0 mt-0.5 sm:mt-0"
+            >
+              <ChevronLeft size={16} />
+              <span className="hidden sm:inline">Back</span>
+            </button>
 
+            <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
               {/* Participant 1 Info */}
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <Avatar
                   name={getParticipantName(participant1)}
                   src={getParticipantAvatar(participant1)}
-                  size={36}
+                  size={34}
                   ring
+                  className="shrink-0"
                 />
-                <div>
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-                    <span>{getParticipantName(participant1)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)] min-w-0">
+                    <span className="truncate">{getParticipantName(participant1)}</span>
                     {participant1?.isDeleted && (
                       <Chip tone="rose">Deleted</Chip>
                     )}
                   </div>
-                  <div className="text-[10px] text-[var(--ink-3)] font-mono">{participant1?.email || "User A"}</div>
+                  <div className="text-[10px] text-[var(--ink-3)] font-mono truncate">
+                    {participant1?.email || "User A"}
+                  </div>
                 </div>
               </div>
 
-              <div className="px-2 text-[var(--ember)] font-extrabold text-sm">↔</div>
+              <div className="hidden sm:block px-1 text-[var(--ember)] font-extrabold text-sm shrink-0">
+                ↔
+              </div>
 
               {/* Participant 2 Info */}
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <Avatar
                   name={getParticipantName(participant2)}
                   src={getParticipantAvatar(participant2)}
-                  size={36}
+                  size={34}
                   ring
+                  className="shrink-0"
                 />
-                <div>
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-                    <span>{getParticipantName(participant2)}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)] min-w-0">
+                    <span className="truncate">{getParticipantName(participant2)}</span>
                     {participant2?.isDeleted && (
                       <Chip tone="rose">Deleted</Chip>
                     )}
                   </div>
-                  <div className="text-[10px] text-[var(--ink-3)] font-mono">{participant2?.email || "User B"}</div>
+                  <div className="text-[10px] text-[var(--ink-3)] font-mono truncate">
+                    {participant2?.email || "User B"}
+                  </div>
                 </div>
               </div>
             </div>
@@ -122,7 +132,7 @@ export default function ChatMessageViewer({
           </div>
 
           {/* Chat Message Stream */}
-          <div className="flex-1 p-4 md:p-6 overflow-y-auto space-y-4 max-h-[500px] bg-[var(--canvas-2)]">
+          <div className="flex-1 p-3 sm:p-4 md:p-6 overflow-y-auto space-y-3.5 sm:space-y-4 max-h-[60vh] sm:max-h-[540px] lg:max-h-[500px] min-h-[300px] bg-[var(--canvas-2)]">
             {loading ? (
               <div className="py-16 text-center text-[var(--ink-3)] space-y-3">
                 <div className="inline-block animate-spin text-[var(--ember)]">
@@ -154,22 +164,23 @@ export default function ChatMessageViewer({
                     )}
 
                     {/* Message Bubble Container */}
-                    <div className={`flex items-end gap-2.5 ${isLeft ? "justify-start" : "justify-end"}`}>
+                    <div className={`flex items-end gap-2 sm:gap-2.5 ${isLeft ? "justify-start" : "justify-end"}`}>
                       {/* Avatar on Left side */}
                       {isLeft && (
                         <Avatar
                           name={getParticipantName(sender)}
                           src={getParticipantAvatar(sender)}
                           size={28}
+                          className="shrink-0"
                         />
                       )}
 
-                      <div className={`max-w-[78%] md:max-w-[68%] rounded-2xl p-3.5 shadow-sm space-y-2 ${isLeft
+                      <div className={`max-w-[85%] sm:max-w-[76%] md:max-w-[68%] rounded-2xl p-3 sm:p-3.5 shadow-sm space-y-2 min-w-0 ${isLeft
                         ? "bg-[var(--card)] border border-[var(--hair-2)] text-[var(--ink)] rounded-bl-none"
                         : "bg-[var(--navy)] text-white border border-[var(--navy-2)] rounded-br-none"
                         }`}>
                         {/* Sender Tag */}
-                        <div className={`text-[10px] font-bold tracking-wider uppercase ${isLeft ? "text-[var(--ember)]" : "text-[var(--ember-3)]"
+                        <div className={`text-[10px] font-bold tracking-wider uppercase truncate ${isLeft ? "text-[var(--ember)]" : "text-[var(--ember-3)]"
                           }`}>
                           {getParticipantName(sender)}
                         </div>
@@ -182,7 +193,7 @@ export default function ChatMessageViewer({
                         ) : (
                           <>
                             {/* Text Message */}
-                            {msg.text && <p className="text-xs leading-relaxed whitespace-pre-wrap font-normal">{msg.text}</p>}
+                            {msg.text && <p className="text-xs leading-relaxed whitespace-pre-wrap break-words font-normal">{msg.text}</p>}
 
                             {/* Image Message */}
                             {msg.type === "image" && msg.attachment?.url && (
@@ -260,6 +271,7 @@ export default function ChatMessageViewer({
                           name={getParticipantName(sender)}
                           src={getParticipantAvatar(sender)}
                           size={28}
+                          className="shrink-0"
                         />
                       )}
                     </div>
