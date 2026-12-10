@@ -21,6 +21,7 @@ import {
 import SectionHeading from "@/components/utils/SectionHeading";
 import LoadingState from "@/components/utils/LoadingState";
 import EmptyState from "@/components/utils/EmptyState";
+import ImageCropModal from "@/components/utils/ImageCropModal";
 import { ViewReveal } from "@/components/animation";
 import { useOtpInput } from "@/hooks/useOtpInput";
 import { useWebOTP } from "@/hooks/useWebOTP";
@@ -67,7 +68,6 @@ export default function ManageProfile() {
     fetchProfile,
     updateProfile,
     uploadProfileImage,
-    deleteProfileImage,
     fetchAvatars,
     selectAvatar,
     requestAccountDeletionOTP,
@@ -98,6 +98,13 @@ export default function ManageProfile() {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [deleteResendCount, setDeleteResendCount] = useState(0);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [avatarModalMode, setAvatarModalMode] = useState<"choose" | "remove">("choose");
+
+  // Image Crop Modal State
+  const [cropSourceUrl, setCropSourceUrl] = useState<string | null>(null);
+  const [cropFileName, setCropFileName] = useState<string>("profile-image.jpg");
+  const [cropMimeType, setCropMimeType] = useState<"image/jpeg" | "image/png" | "image/webp">("image/jpeg");
+  const [isCropModalOpen, setIsCropModalOpen] = useState(false);
 
   // 6-digit OTP controller for Account Deletion
   const {
@@ -158,7 +165,7 @@ export default function ManageProfile() {
     if (showAvatarModal && avatars.length === 0) {
       fetchAvatars();
     }
-  }, [showAvatarModal, avatars, fetchAvatars]);
+  }, [showAvatarModal, avatars.length, fetchAvatars]);
 
   // Sync auth state
   useEffect(() => {
@@ -213,22 +220,67 @@ export default function ManageProfile() {
     }
   };
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setStatusMessage({
+        type: "error",
+        text: "Please upload a valid image file (jpg, png, or webp).",
+      });
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
 
     if (file.size > 5 * 1024 * 1024) {
       setStatusMessage({
         type: "error",
         text: "Image size must be less than 5MB.",
       });
+      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
+
+    if (cropSourceUrl && cropSourceUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(cropSourceUrl);
+    }
+
+    const mimeType: "image/jpeg" | "image/png" | "image/webp" =
+      file.type === "image/png"
+        ? "image/png"
+        : file.type === "image/webp"
+        ? "image/webp"
+        : "image/jpeg";
+
+    setCropSourceUrl(URL.createObjectURL(file));
+    setCropFileName(file.name || "profile-image.jpg");
+    setCropMimeType(mimeType);
+    setShowAvatarModal(false);
+    setIsCropModalOpen(true);
+    setStatusMessage(null);
+  };
+
+  const handleCropCancel = () => {
+    setIsCropModalOpen(false);
+    if (cropSourceUrl && cropSourceUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(cropSourceUrl);
+    }
+    setCropSourceUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleCropConfirm = async (croppedFile: File) => {
+    setIsCropModalOpen(false);
+    if (cropSourceUrl && cropSourceUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(cropSourceUrl);
+    }
+    setCropSourceUrl(null);
 
     setIsUploadingPhoto(true);
     setStatusMessage(null);
     try {
-      const success = await uploadProfileImage(file);
+      const success = await uploadProfileImage(croppedFile);
       if (success) {
         setStatusMessage({
           type: "success",
@@ -240,10 +292,10 @@ export default function ManageProfile() {
           text: useAuthStore.getState().profileError || "Failed to upload photo.",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStatusMessage({
         type: "error",
-        text: err?.message || "Failed to upload photo.",
+        text: err instanceof Error ? err.message : "Failed to upload photo.",
       });
     } finally {
       setIsUploadingPhoto(false);
@@ -251,25 +303,10 @@ export default function ManageProfile() {
     }
   };
 
-  const handlePhotoDelete = async () => {
-    setIsUploadingPhoto(true);
-    setStatusMessage(null);
-    try {
-      const success = await deleteProfileImage();
-      if (success) {
-        setStatusMessage({
-          type: "success",
-          text: "Profile photo / avatar removed.",
-        });
-      }
-    } catch (err: any) {
-      setStatusMessage({
-        type: "error",
-        text: err?.message || "Failed to delete photo / avatar.",
-      });
-    } finally {
-      setIsUploadingPhoto(false);
-    }
+  const handlePhotoDelete = () => {
+    if (!profile?.image?.url) return;
+    setAvatarModalMode("remove");
+    setShowAvatarModal(true);
   };
 
   const handleAvatarSelect = async (avatarId: string) => {
@@ -458,7 +495,7 @@ export default function ManageProfile() {
                   )}
                 </div>
 
-                <button
+                {/* <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploadingPhoto}
@@ -466,7 +503,7 @@ export default function ManageProfile() {
                   className="absolute bottom-0 right-0 p-1.5 sm:p-2 rounded-full bg-[#0066F9] hover:bg-[#0052C7] text-white shadow-md transition-transform active:scale-90 cursor-pointer"
                 >
                   <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </button>
+                </button> */}
 
                 <input
                   ref={fileInputRef}
@@ -485,40 +522,30 @@ export default function ManageProfile() {
                 <p className="text-xs sm:text-sm text-gray-500 max-w-md">
                   Upload a custom photo or choose a preset avatar to personalize your profile visual.
                 </p>
-                {/* <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1.5 sm:pt-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploadingPhoto}
-                  className="text-xs sm:text-sm font-medium text-[#0066F9] hover:underline cursor-pointer flex items-center gap-1"
-                >
-                  <Camera className="w-3.5 h-3.5" />
-                  <span>Upload Photo</span>
-                </button>
-                <span className="text-gray-300">•</span>
-                <button
-                  type="button"
-                  onClick={() => setShowAvatarModal(true)}
-                  disabled={isUploadingPhoto}
-                  className="text-xs sm:text-sm font-medium text-[#0066F9] hover:underline cursor-pointer flex items-center gap-1"
-                >
-                  <UserIcon className="w-3.5 h-3.5" />
-                  <span>Choose Avatar</span>
-                </button>
-                {(profile?.image?.url || profile?.avatar) && (
-                  <>
-                    <span className="text-gray-300">•</span>
-                    <button
-                      type="button"
-                      onClick={handlePhotoDelete}
-                      disabled={isUploadingPhoto}
-                      className="text-xs sm:text-sm font-medium text-red-600 hover:underline cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  </>
-                )}
-              </div> */}
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1.5 sm:pt-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploadingPhoto}
+                    className="text-xs sm:text-sm font-medium text-[#0066F9] hover:underline cursor-pointer flex items-center gap-1"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Upload Photo</span>
+                  </button>
+                  {profile?.image?.url && (
+                    <>
+                      <span className="text-gray-300">•</span>
+                      <button
+                        type="button"
+                        onClick={handlePhotoDelete}
+                        disabled={isUploadingPhoto}
+                        className="text-xs sm:text-sm font-medium text-red-600 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -975,19 +1002,25 @@ export default function ManageProfile() {
           </div>
         )}
 
-        {/* Avatar Selection Modal */}
+        {/* Avatar Selection / Replace Removed Photo Modal */}
         {showAvatarModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in-50">
             <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-gray-100 max-h-[85vh] flex flex-col">
               <div className="flex items-center justify-between pb-4 border-b border-gray-100">
                 <div>
-                  <h3 className="text-xl font-semibold text-gray-900">Choose Profile Avatar</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">Select a master avatar for your profile visual</p>
+                  <h3 className="text-xl font-semibold text-gray-900">
+                    {avatarModalMode === "remove" ? "Replace Your Profile Photo" : "Choose Profile Avatar"}
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {avatarModalMode === "remove"
+                      ? "To remove your current photo, please select an avatar below or upload a new photo."
+                      : "Select a master avatar for your profile visual"}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowAvatarModal(false)}
-                  className="p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition"
+                  className="p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1043,18 +1076,37 @@ export default function ManageProfile() {
                 )}
               </div>
 
-              <div className="pt-4 border-t border-gray-100 flex justify-end">
+              <div className="pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  disabled={isUploadingPhoto}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-5 py-2.5 rounded-full bg-[#0066F9] hover:bg-[#0055D4] text-white text-sm font-medium transition flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  <Camera className="w-4 h-4" />
+                  <span>Upload New Photo</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowAvatarModal(false)}
-                  className="px-6 py-2.5 rounded-full border border-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-50 transition"
+                  className="px-6 py-2.5 rounded-full border border-gray-200 text-gray-700 text-sm font-medium hover:bg-gray-50 transition cursor-pointer"
                 >
-                  Close
+                  Cancel
                 </button>
               </div>
             </div>
           </div>
         )}
+
+        <ImageCropModal
+          open={isCropModalOpen}
+          imageSrc={cropSourceUrl}
+          fileName={cropFileName}
+          mimeType={cropMimeType}
+          cropShape="round"
+          onCancel={handleCropCancel}
+          onCropComplete={handleCropConfirm}
+        />
       </div>
     </section>
   );

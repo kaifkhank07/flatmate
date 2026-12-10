@@ -122,6 +122,10 @@ export const getPropertyAmenities = async (req: Request, res: Response): Promise
 
     if (req.query.isActive !== undefined) {
       filter.isActive = req.query.isActive === 'true';
+    } else if (req.query.status === 'active') {
+      filter.isActive = true;
+    } else if (req.query.status === 'inactive') {
+      filter.isActive = false;
     }
 
     const searchStr = (req.query.search || req.query.q) as string;

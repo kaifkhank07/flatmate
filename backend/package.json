@@ -1,7 +1,7 @@
 {
   "name": "flatmate-backend",
   "version": "1.0.0",
-  "description": "Flatmate Marketplace Platform Backend Foundation",
+  "description": "Flat and Flatmate Platform Backend Foundation",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",

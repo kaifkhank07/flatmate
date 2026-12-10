@@ -170,13 +170,9 @@ export default function JoinCommunityBanner() {
           ref={headingRef}
           className="font-roboto-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-medium text-white tracking-tight leading-tight"
         >
-          Join The <span className="font-bold">Room & Flatmate</span>{" "}
-          Community
+          Where the Search<span className="font-bold"></span>{" "}
+          for Better Living Begins
         </h2>
-
-        {/*  <h2 className="font-roboto-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-medium text-white tracking-tight leading-tight">
-          Join The <span className="font-bold">Flat & Flatmates</span> Community
-        </h2> */}
 
         <p className="mx-auto max-w-2xl text-sm font-regular tracking-wide text-white/90 sm:text-base md:text-lg">
           Find Your Space. Find Your People. Belong.

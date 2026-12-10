@@ -235,7 +235,7 @@ export const createFlatmateRequirement = async (req: Request, res: Response): Pr
         category: 'ADMINISTRATIVE',
         title: 'New Flatmate Requirement Awaiting Review',
         message: `A new flatmate requirement listing "${newRequirement.title}" has been submitted and is waiting for review.`,
-        actionUrl: '/admin/flatmate-requirements',
+        actionUrl: `/admin/flatmate-requirements/${newRequirement._id}`,
         data: { listingId: newRequirement._id.toString(), listingType: 'flatmate_requirement' },
         priority: 'NORMAL',
       }).catch((err) => logger.warn('[FlatmateRequirementController] Failed to notify admins of new requirement', err));
@@ -696,7 +696,7 @@ export const updateFlatmateRequirement = async (req: Request, res: Response): Pr
         category: 'ADMINISTRATIVE',
         title: 'Re-submitted Flatmate Requirement Awaiting Review',
         message: `The previously rejected flatmate requirement "${updatedRequirement.title}" has been updated by the owner and re-submitted for moderation.`,
-        actionUrl: '/admin/flatmate-requirements',
+        actionUrl: `/admin/flatmate-requirements/${updatedRequirement._id}`,
         data: { listingId: updatedRequirement._id.toString(), listingType: 'flatmate_requirement' },
         priority: 'NORMAL',
       }).catch((err) => logger.warn('[FlatmateRequirementController] Failed to notify admins of re-submitted requirement', err));

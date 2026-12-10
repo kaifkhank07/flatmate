@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   adminLogin,
+  refreshAdminToken,
   getAdminProfile,
   adminLogout,
   getDashboardStats,
@@ -25,12 +26,13 @@ const router = Router();
 
 // Public Admin Auth Routes
 router.post('/auth/login', validate(adminLoginSchema), adminLogin);
+router.post('/auth/refresh-token', refreshAdminToken);
+router.post('/auth/logout', adminLogout);
 
 // Protected Admin Routes (Require Admin Auth)
 router.use(authenticateAdmin);
 
 router.get('/auth/me', getAdminProfile);
-router.post('/auth/logout', adminLogout);
 router.get('/dashboard/stats', getDashboardStats);
 
 // Admin Staff Management Routes (Super Admin Only)

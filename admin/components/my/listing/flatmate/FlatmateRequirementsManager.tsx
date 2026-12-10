@@ -39,7 +39,7 @@ const STATUS_FILTERS = [
 
 const POST_TYPE_FILTERS = [
   { value: "all", label: "All Types" },
-  { value: "property", label: "Looking For Flat" },
+  { value: "property", label: "Looking For Room" },
   { value: "partner", label: "Looking For Flatmate" },
 ] as const;
 
@@ -521,7 +521,7 @@ export default function FlatmateRequirementsManager({
 
                         <td>
                           <Chip tone={getLookingForTone(subtype)}>
-                            {subtype?.replace(/_/g, " ").toUpperCase()}
+                            {(subtype === "flat" ? "Room" : subtype)?.replace(/_/g, " ").toUpperCase()}
                           </Chip>
                         </td>
 

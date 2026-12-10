@@ -98,11 +98,11 @@ const inter = localFont({
 
 export const metadata: Metadata = {
   title: {
-    default: "Flatmate",
-    template: "%s | Flatmate",
+    default: "Flat and Flatmate",
+    template: "%s | Flat and Flatmate",
   },
-  description: "Flatmate - Find your perfect flatmate.",
-  keywords: ["Flatmate", "India"],
+  description: "Flat and Flatmate - Find your perfect Flat and Flatmate.",
+  keywords: ["Flat and Flatmate", "Flat", "Flatmate", "India"],
   icons: {
     icon: "/assets/Images/favicon.png",
   },

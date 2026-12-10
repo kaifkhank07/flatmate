@@ -80,7 +80,7 @@ export default function SuperAdminDashboardPage() {
     <>
       <DashboardHeader
         title="Super Admin Dashboard"
-        sub="Full administrative control over flatmate marketplace, admin staff, and platform operations."
+        sub="Full administrative control over flat and flatmate, admin staff, and platform operations."
         role="super_admin"
         onRefresh={handleRefresh}
         refreshing={refreshing}

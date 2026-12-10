@@ -81,7 +81,7 @@ export default function AdminDashboardPage() {
     <>
       <DashboardHeader
         title="Admin Staff Dashboard"
-        sub="Flatmate Marketplace user metrics, listing moderation, and operational workload."
+        sub="Flat and Flatmate user metrics, listing moderation, and operational workload."
         role="admin"
         onRefresh={handleRefresh}
         refreshing={refreshing}

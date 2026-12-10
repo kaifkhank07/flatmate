@@ -135,7 +135,7 @@ export const registerWithMobileOTP = async (req: Request, res: Response): Promis
       recipientId: user._id,
       eventType: 'USER_REGISTERED',
       category: 'ACCOUNT_AND_VERIFICATION',
-      title: 'Welcome to FlatMate!',
+      title: 'Welcome to Flat and Flatmate!',
       message: 'Your account has been successfully created. Explore properties and find ideal flatmates today.',
       actionUrl: '/profile',
       priority: 'NORMAL',
@@ -148,7 +148,7 @@ export const registerWithMobileOTP = async (req: Request, res: Response): Promis
       title: 'New User Registered',
       message: `${firstName.trim()} ${lastName.trim()} (${normalizedMobile || cleanEmail}) has registered on FlatMate.`,
       data: { userId: user._id.toString(), email: cleanEmail, mobile: normalizedMobile },
-      actionUrl: '/admin/users',
+      actionUrl: `/admin/users/${user._id}`,
       priority: 'NORMAL',
     }).catch((err) => logger.warn('[MobileAuthController] Failed to notify admins of registration', err));
 

@@ -100,7 +100,7 @@ export const registerUser = async (req: Request, res: Response): Promise<Respons
     //   recipientId: user._id,
     //   eventType: 'USER_REGISTERED',
     //   category: 'ACCOUNT_AND_VERIFICATION',
-    //   title: 'Welcome to FlatMate!',
+    //   title: 'Welcome to Flat and Flatmate!',
     //   message: 'Your account has been successfully created. Explore properties and find ideal flatmates today.',
     //   actionUrl: '/profile',
     //   priority: 'NORMAL',
@@ -113,7 +113,7 @@ export const registerUser = async (req: Request, res: Response): Promise<Respons
     //   title: 'New User Registered',
     //   message: `A new user account (${user.email || user.mobile || user._id}) has registered on FlatMate.`,
     //   data: { userId: user._id.toString(), email: user.email, mobile: user.mobile },
-    //   actionUrl: '/admin/users',
+    //   actionUrl: `/admin/users/${user._id}`,
     //   priority: 'NORMAL',
     // }).catch((err) => logger.warn('[UserController] Failed to notify admins of user registration', err));
 
@@ -524,11 +524,11 @@ export const requestAccountDeletionOTP = async (req: Request, res: Response): Pr
     //   try {
     //     await sendEmail({
     //       to: user.email,
-    //       subject: 'Flatmate Marketplace - Account Deletion Verification Code',
-    //       html: `<p>You have requested to delete your FlatMate Marketplace account.</p>
+    //       subject: 'Flat and Flatmate - Account Deletion Verification Code',
+    //       html: `<p>You have requested to delete your Flat and Flatmate account.</p>
     //              <p>Your verification code is: <strong>${rawOtp}</strong></p>
     //              <p>This code expires in 5 minutes. If you did not request this, please secure your account immediately.</p>`,
-    //       text: `You have requested to delete your FlatMate Marketplace account. Your verification code is: ${rawOtp}. This code expires in 5 minutes.`,
+    //       text: `You have requested to delete your Flat and Flatmate account. Your verification code is: ${rawOtp}. This code expires in 5 minutes.`,
     //     });
     //     sentViaEmail = true;
     //     if (!maskedDestination) {
@@ -629,7 +629,7 @@ export const deleteCurrentUser = async (req: Request, res: Response): Promise<Re
       category: 'ADMINISTRATIVE',
       title: 'User Account Deleted',
       message: `User ${userName} (${req.user.email || req.user.mobile || 'No email/mobile'}) has deleted their own account after OTP verification.`,
-      actionUrl: '/admin/users',
+      actionUrl: `/admin/users/${req.user._id}`,
       data: {
         userId: req.user._id.toString(),
         email: req.user.email,
@@ -691,16 +691,16 @@ export const getUsers = async (req: Request, res: Response): Promise<Response> =
       const profileFilter =
         tokens.length > 1
           ? {
-              $and: tokens.map((token) => {
-                const tokenRegex = new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-                return {
-                  $or: [{ firstName: tokenRegex }, { lastName: tokenRegex }],
-                };
-              }),
-            }
+            $and: tokens.map((token) => {
+              const tokenRegex = new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+              return {
+                $or: [{ firstName: tokenRegex }, { lastName: tokenRegex }],
+              };
+            }),
+          }
           : {
-              $or: [{ firstName: searchRegex }, { lastName: searchRegex }],
-            };
+            $or: [{ firstName: searchRegex }, { lastName: searchRegex }],
+          };
 
       const matchingProfiles = await UserProfile.find(profileFilter).select('userId');
       const profileUserIds = matchingProfiles.map((p) => p.userId);
@@ -1032,7 +1032,16 @@ export const updateUserProfileByAdmin = async (req: Request, res: Response): Pro
 export const updateUserByAdmin = async (req: Request, res: Response): Promise<Response> => {
   try {
     const { userId } = req.params;
-    const { accountStatus, profileVerified, verificationStatus, userType } = req.body;
+    const {
+      userType,
+      email,
+      mobile,
+      emailVerified,
+      mobileVerified,
+      accountStatus,
+      profileVerified,
+      verificationStatus,
+    } = req.body;
 
     const user = await User.findById(userId);
     if (!user) {
@@ -1040,6 +1049,46 @@ export const updateUserByAdmin = async (req: Request, res: Response): Promise<Re
     }
 
     if (userType) user.userType = userType;
+
+    if (email !== undefined) {
+      if (email === null || String(email).trim() === '') {
+        user.email = undefined;
+      } else {
+        const normalizedEmail = String(email).trim().toLowerCase();
+        const existingEmailUser = await User.findOne({
+          email: normalizedEmail,
+          _id: { $ne: userId },
+        });
+        if (existingEmailUser) {
+          return sendError(res, 'User with this email already exists', 409);
+        }
+        user.email = normalizedEmail;
+      }
+    }
+
+    if (mobile !== undefined) {
+      if (mobile === null || String(mobile).trim() === '') {
+        user.mobile = undefined;
+      } else {
+        const normalizedMobile = String(mobile).trim();
+        const existingMobileUser = await User.findOne({
+          mobile: normalizedMobile,
+          _id: { $ne: userId },
+        });
+        if (existingMobileUser) {
+          return sendError(res, 'User with this mobile number already exists', 409);
+        }
+        user.mobile = normalizedMobile;
+      }
+    }
+
+    if (!user.email && !user.mobile) {
+      return sendError(res, 'User must have either an email or a mobile number', 400);
+    }
+
+    if (emailVerified !== undefined) user.emailVerified = emailVerified;
+    if (mobileVerified !== undefined) user.mobileVerified = mobileVerified;
+
     if (accountStatus) {
       user.accountStatus = accountStatus;
       if (accountStatus === 'inactive') {
@@ -1061,7 +1110,10 @@ export const updateUserByAdmin = async (req: Request, res: Response): Promise<Re
     logger.info(`User ${userId} updated by admin ${req.admin?._id}`);
 
     return sendSuccess(res, 'User updated successfully', updatedUser);
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.code === 11000) {
+      return sendError(res, 'Email or mobile number already exists', 409);
+    }
     logger.error('[UserController] Failed to update user:', error);
     return sendError(res, 'Failed to update user', 500);
   }
@@ -1258,7 +1310,7 @@ export const createUserByAdmin = async (req: Request, res: Response): Promise<Re
       recipientId: user._id,
       eventType: 'USER_REGISTERED',
       category: 'ACCOUNT_AND_VERIFICATION',
-      title: 'Welcome to FlatMate!',
+      title: 'Welcome to Flat and Flatmate!',
       message: 'Your account has been created by the administrator. You can now log in and explore.',
       actionUrl: '/profile',
       priority: 'NORMAL',

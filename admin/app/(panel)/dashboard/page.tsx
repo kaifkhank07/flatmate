@@ -93,7 +93,7 @@ export default function DashboardPage() {
     <>
       <DashboardHeader
         title={isSuperAdmin ? "Super Admin Command Centre" : "Admin Staff Dashboard"}
-        sub="Flatmate Marketplace real-time user metrics, listing moderation, and system overview."
+        sub="Flat and Flatmate real-time user metrics, listing moderation, and system overview."
         role={role}
         onRefresh={handleRefresh}
         refreshing={refreshing}

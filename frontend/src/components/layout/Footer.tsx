@@ -26,7 +26,7 @@ export default function Footer() {
     // { title: `${compony.mobile}`, href: `tel:${compony.mobile}` },
     { title: "Terms & Conditions", href: "/terms-conditions" },
     { title: "Privacy Policy", href: "/privacy-policy" },
-    // { title: "Cities", href: "/city" },
+    { title: "Support", href: "/support" },
   ];
 
   return (
@@ -50,7 +50,7 @@ export default function Footer() {
             </Link>
 
             <p className="text-black text-sm sm:text-base md:text-[20px] font-regular leading-relaxed max-w-sm">
-              An Agency That Brings Your Great Ideas To Life Beyond Web Design And Web Development.
+              Seamless living, redefined. Where distinctive homes meet the right residents-and flatmates find their ideal match.
             </p>
           </div>
 
@@ -124,7 +124,7 @@ export default function Footer() {
             © 2026 flatandflatmate.in All rights reserved
           </p>
           <p className="text-black text-sm sm:text-base font-regular leading-relaxed">
-            Designed and Developed by <Link href="https://buzzlink.in" target="_blank" rel="noopener noreferrer" className="text-brand-blue font-medium inline-block"><LineRoll text="Buzzlink Solutions" lineClassName="bg-brand-blue" /></Link>
+            Designed and Developed by <Link href={INFO_DATA.madeBy.url} target="_blank" rel="noopener noreferrer" className="text-brand-blue font-medium inline-block"><LineRoll text={INFO_DATA.madeBy.name} lineClassName="bg-brand-blue" /></Link>
           </p>
         </div>
       </div>

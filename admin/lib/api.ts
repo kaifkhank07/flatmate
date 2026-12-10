@@ -333,6 +333,7 @@ export const removeStoredToken = (): void => {
   if (typeof window !== "undefined") {
     localStorage.removeItem("admin_access_token");
     localStorage.removeItem("admin_user_data");
+    window.dispatchEvent(new CustomEvent("admin_auth_updated", { detail: null }));
   }
 };
 
@@ -350,13 +351,41 @@ export const getStoredAdminUser = (): AdminItem | null => {
 export const setStoredAdminUser = (admin: AdminItem): void => {
   if (typeof window !== "undefined") {
     localStorage.setItem("admin_user_data", JSON.stringify(admin));
+    window.dispatchEvent(new CustomEvent("admin_auth_updated", { detail: admin }));
   }
 };
 
-// Generic fetch handler
-async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<{ success: boolean; message?: string; data?: T; errors?: any }> {
-  const token = getStoredToken();
+const AUTH_ENDPOINTS_TO_SKIP_REFRESH = [
+  "/admin/auth/login",
+  "/admin/auth/refresh-token",
+  "/admin/auth/logout",
+];
 
+let refreshPromise: Promise<boolean> | null = null;
+let initAdminAuthPromise: Promise<AdminItem | null> | null = null;
+
+async function refreshAdminSession(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_BASE_URL}/admin/auth/refresh-token`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+// Generic fetch handler with HTTP-only cookies & silent 401 token refresh
+async function apiFetch<T>(
+  endpoint: string,
+  options: RequestInit = {},
+  hasRetried = false
+): Promise<{ success: boolean; message?: string; data?: T; errors?: any; status?: number }> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(options.headers as Record<string, string>),
@@ -366,24 +395,38 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
     delete headers["Content-Type"];
   }
 
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
+  const isAuthEndpoint = AUTH_ENDPOINTS_TO_SKIP_REFRESH.some((path) =>
+    endpoint.startsWith(path)
+  );
 
   try {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
+      credentials: "include",
       headers,
     });
 
-    const json = await res.json();
+    if (res.status === 401 && !hasRetried && !isAuthEndpoint) {
+      const refreshed = await refreshAdminSession();
+      if (refreshed) {
+        return apiFetch<T>(endpoint, options, true);
+      }
+
+      removeStoredToken();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("admin_auth_expired"));
+      }
+    }
+
+    const json = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      if (res.status === 401 && endpoint !== "/admin/auth/login") {
+      if (res.status === 401 && !isAuthEndpoint) {
         removeStoredToken();
       }
       return {
         success: false,
+        status: res.status,
         message: json.message || "An error occurred",
         errors: json.errors,
       };
@@ -409,7 +452,10 @@ export async function adminLogin(email: string, password: string) {
   });
 
   if (res.success && res.data) {
-    setStoredToken(res.data.accessToken);
+    // Tokens are stored in HTTP-only cookies by backend; keep only non-sensitive admin profile cache
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("admin_access_token");
+    }
     setStoredAdminUser(res.data.admin);
   }
 
@@ -418,6 +464,31 @@ export async function adminLogin(email: string, password: string) {
 
 export async function getAdminProfile() {
   return apiFetch<AdminItem>("/admin/auth/me");
+}
+
+export async function initializeAdminAuth(): Promise<AdminItem | null> {
+  if (initAdminAuthPromise) {
+    return initAdminAuthPromise;
+  }
+
+  initAdminAuthPromise = (async () => {
+    try {
+      const res = await getAdminProfile();
+      if (res.success && res.data) {
+        setStoredAdminUser(res.data);
+        return res.data;
+      }
+      removeStoredToken();
+      return null;
+    } catch {
+      removeStoredToken();
+      return null;
+    } finally {
+      initAdminAuthPromise = null;
+    }
+  })();
+
+  return initAdminAuthPromise;
 }
 
 export async function adminLogout() {
@@ -491,6 +562,7 @@ export async function updateUserProfileByAdmin(
       aboutMe?: string;
       preferences?: string[];
       image?: { url?: string; key?: string } | null;
+      avatar?: string | null;
       removeImage?: boolean;
     }
 ) {
@@ -503,10 +575,14 @@ export async function updateUserProfileByAdmin(
 export async function updateUserStatus(
   userId: string,
   payload: {
+    userType?: "owner" | "flatmate" | "agent" | "tenant";
+    email?: string | null;
+    mobile?: string | null;
+    emailVerified?: boolean;
+    mobileVerified?: boolean;
     accountStatus?: string;
     profileVerified?: boolean;
     verificationStatus?: string;
-    userType?: "owner" | "flatmate" | "agent" | "tenant";
   }
 ) {
   return apiFetch<UserItem>(`/users/${userId}`, {

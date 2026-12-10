@@ -1,6 +1,6 @@
-# Flatmate Marketplace Backend
+# Flatmate Backend
 
-Clean, minimal, and properly typed backend foundation for the Flatmate Marketplace Platform built with Node.js, Express, TypeScript, MongoDB, AWS S3, and Nodemailer.
+Clean, minimal, and properly typed backend foundation for the Flat and Flatmate Platform built with Node.js, Express, TypeScript, MongoDB, AWS S3, and Nodemailer.
 
 ## Tech Stack
 

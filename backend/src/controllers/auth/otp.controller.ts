@@ -75,7 +75,7 @@ export const sendOTP = async (req: Request, res: Response): Promise<Response> =>
       try {
         await sendEmail({
           to: cleanIdentifier,
-          subject: 'Flatmate Marketplace - Verification Code',
+          subject: 'Flat and Flatmate - Verification Code',
           html: `<p>Your verification code is: <strong>${rawOtp}</strong></p><p>This code expires in 5 minutes.</p>`,
           text: `Your verification code is: ${rawOtp}. This code expires in 5 minutes.`,
         });

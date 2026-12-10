@@ -18,7 +18,7 @@ interface AdminOptionCardSelectorProps {
   emptyLabel?: string;
 }
 
-function OptionIcon({ item }: { item: SelectableOptionItem }) {
+export function OptionIcon({ item }: { item: SelectableOptionItem }) {
   const [imgError, setImgError] = useState(false);
   const imgUrl =
     typeof item.image === "object"

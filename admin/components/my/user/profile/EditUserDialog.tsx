@@ -11,6 +11,9 @@ export type EditUserDialogProps = {
   onSuccess: () => void | Promise<void>;
 };
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MOBILE_REGEX = /^[0-9+\s-]{8,15}$/;
+
 export default function EditUserDialog({
   user,
   onClose,
@@ -19,25 +22,28 @@ export default function EditUserDialog({
   const toast = useToast();
 
   const [editForm, setEditForm] = useState<{
-    accountStatus: string;
-    profileVerified: boolean;
-    verificationStatus: string;
     userType: "owner" | "flatmate" | "agent" | "tenant";
+    email: string;
+    mobile: string;
+    mobileVerified: boolean;
+    accountStatus: "active" | "inactive";
   }>({
-    accountStatus: "active",
-    profileVerified: false,
-    verificationStatus: "not_submitted",
     userType: "flatmate",
+    email: "",
+    mobile: "",
+    mobileVerified: false,
+    accountStatus: "active",
   });
   const [editSubmitting, setEditSubmitting] = useState(false);
 
   useEffect(() => {
     if (user) {
       setEditForm({
-        accountStatus: user.accountStatus,
-        profileVerified: user.profileVerified,
-        verificationStatus: user.verificationStatus || "not_submitted",
         userType: (user.userType as "owner" | "flatmate" | "agent" | "tenant") || "flatmate",
+        email: user.email || "",
+        mobile: user.mobile || "",
+        mobileVerified: Boolean(user.mobileVerified),
+        accountStatus: user.accountStatus || "active",
       });
       setEditSubmitting(false);
     }
@@ -47,8 +53,34 @@ export default function EditUserDialog({
 
   const handleSaveEdit = async () => {
     if (!user) return;
+
+    const trimmedEmail = editForm.email.trim();
+    const trimmedMobile = editForm.mobile.trim();
+
+    if (!trimmedEmail && !trimmedMobile) {
+      toast("Either email or mobile number is required");
+      return;
+    }
+
+    if (trimmedEmail && !EMAIL_REGEX.test(trimmedEmail)) {
+      toast("Please enter a valid email address");
+      return;
+    }
+
+    if (trimmedMobile && !MOBILE_REGEX.test(trimmedMobile)) {
+      toast("Please enter a valid mobile number");
+      return;
+    }
+
     setEditSubmitting(true);
-    const res = await updateUserStatus(user._id, editForm);
+    const res = await updateUserStatus(user._id, {
+      userType: editForm.userType,
+      email: trimmedEmail || null,
+      mobile: trimmedMobile || null,
+      mobileVerified: editForm.mobileVerified,
+      accountStatus: editForm.accountStatus,
+    });
+
     if (res.success) {
       toast("User updated successfully");
       onClose();
@@ -61,9 +93,9 @@ export default function EditUserDialog({
 
   return (
     <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity">
-      <div className="w-full max-w-[420px] bg-white border border-slate-200 rounded-2xl p-6 shadow-2xl space-y-4 text-slate-900">
+      <div className="w-full max-w-[440px] bg-white border border-slate-200 rounded-2xl p-6 shadow-2xl space-y-4 text-slate-900">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <h3 className="text-base font-semibold text-slate-900">Edit User Account Status</h3>
+          <h3 className="text-base font-semibold text-slate-900">Edit User Account</h3>
           <button
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
             onClick={onClose}
@@ -87,6 +119,7 @@ export default function EditUserDialog({
                   userType: e.target.value as "owner" | "flatmate" | "agent" | "tenant",
                 })
               }
+              disabled={editSubmitting}
             >
               <option value="flatmate" className="text-slate-900 bg-white">Flatmate</option>
               <option value="owner" className="text-slate-900 bg-white">Owner</option>
@@ -97,56 +130,33 @@ export default function EditUserDialog({
 
           <div>
             <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
-              Verification Status
+              Email
             </label>
-            <select
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all"
-              value={editForm.verificationStatus}
-              onChange={(e) =>
-                setEditForm({ ...editForm, verificationStatus: e.target.value })
-              }
-            >
-              <option value="not_submitted" className="text-slate-900 bg-white">Not Submitted</option>
-              <option value="pending" className="text-slate-900 bg-white">Pending Review</option>
-              <option value="approved" className="text-slate-900 bg-white">Approved</option>
-              <option value="rejected" className="text-slate-900 bg-white">Rejected</option>
-            </select>
+            <input
+              type="email"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all"
+              placeholder="e.g. user@example.com"
+              value={editForm.email}
+              onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+              disabled={editSubmitting}
+            />
           </div>
 
-
-          <div className="flex items-center justify-between pt-2">
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="profileVerifiedCheckAdmin"
-                className="w-4 h-4 rounded border-slate-300 text-amber-500 accent-amber-500 cursor-pointer"
-                checked={editForm.profileVerified}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, profileVerified: e.target.checked })
-                }
-              />
-              <label htmlFor="profileVerifiedCheckAdmin" className="text-sm font-medium text-slate-700 cursor-pointer select-none">
-                Mark as Verified
-              </label>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="accountStatusCheckAdmin"
-                className="w-4 h-4 rounded border-slate-300 text-amber-500 accent-amber-500 cursor-pointer"
-                checked={editForm.accountStatus === "active"}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, accountStatus: e.target.checked ? "active" : "inactive" })
-                }
-              />
-              <label htmlFor="accountStatusCheckAdmin" className="text-sm font-medium text-slate-700 cursor-pointer select-none">
-                Mark as Active
-              </label>
-            </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+              Mobile
+            </label>
+            <input
+              type="text"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all"
+              placeholder="e.g. +919876543210"
+              value={editForm.mobile}
+              onChange={(e) => setEditForm({ ...editForm, mobile: e.target.value })}
+              disabled={editSubmitting}
+            />
           </div>
 
-          {/* <div>
+          <div>
             <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
               Account Status
             </label>
@@ -154,13 +164,36 @@ export default function EditUserDialog({
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all"
               value={editForm.accountStatus}
               onChange={(e) =>
-                setEditForm({ ...editForm, accountStatus: e.target.value })
+                setEditForm({
+                  ...editForm,
+                  accountStatus: e.target.value as "active" | "inactive",
+                })
               }
+              disabled={editSubmitting}
             >
               <option value="active" className="text-slate-900 bg-white">Active</option>
               <option value="inactive" className="text-slate-900 bg-white">Inactive</option>
             </select>
-          </div> */}
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <input
+              type="checkbox"
+              id="mobileVerifiedCheckAdmin"
+              className="w-4 h-4 rounded border-slate-300 text-amber-500 accent-amber-500 cursor-pointer"
+              checked={editForm.mobileVerified}
+              onChange={(e) =>
+                setEditForm({ ...editForm, mobileVerified: e.target.checked })
+              }
+              disabled={editSubmitting}
+            />
+            <label htmlFor="mobileVerifiedCheckAdmin" className="text-sm font-medium text-slate-700 cursor-pointer select-none">
+              Mobile Verified
+            </label>
+          </div>
+
+          {/* Hidden schema fields (logic preserved in backend validation & controller):
+              emailVerified, verificationStatus, profileVerified */}
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
             <button

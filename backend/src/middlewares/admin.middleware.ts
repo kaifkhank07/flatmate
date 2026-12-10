@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken, AdminAccessTokenPayload } from '../utils/token.util';
+import { ADMIN_ACCESS_TOKEN_COOKIE_NAME } from '../utils/cookie.util';
 import { Admin } from '../models/auth/admin.model';
 import { sendError } from '../utils/response.util';
 import { logger } from '../utils/logger.util';
@@ -10,15 +11,19 @@ export const authenticateAdmin = async (
   next: NextFunction
 ): Promise<void | Response> => {
   try {
-    const authHeader = req.headers.authorization;
+    let token: string | undefined;
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return sendError(res, 'Admin authentication token missing or invalid', 401);
+    if (req.cookies?.[ADMIN_ACCESS_TOKEN_COOKIE_NAME]) {
+      token = req.cookies[ADMIN_ACCESS_TOKEN_COOKIE_NAME];
+    } else {
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        token = authHeader.split(' ')[1];
+      }
     }
 
-    const token = authHeader.split(' ')[1];
     if (!token) {
-      return sendError(res, 'Admin authentication token missing', 401);
+      return sendError(res, 'Admin authentication token missing or invalid', 401);
     }
 
     const decoded = verifyAccessToken(token);

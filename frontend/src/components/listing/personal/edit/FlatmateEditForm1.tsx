@@ -188,7 +188,7 @@ export default function FlatmateEditForm1({
   // Fetch Preferences and Amenities on Mount
   useEffect(() => {
     setLoadingPreferences(true);
-    fetchUserPreferencesApi({ limit: 100 })
+    fetchUserPreferencesApi({ limit: 100, status: "active", isActive: true })
       .then((res) => {
         if (res.success && res.data?.items) {
           setPreferenceOptions(res.data.items);
@@ -198,7 +198,7 @@ export default function FlatmateEditForm1({
       .finally(() => setLoadingPreferences(false));
 
     setLoadingAmenities(true);
-    fetchPropertyAmenitiesApi({ limit: 100 })
+    fetchPropertyAmenitiesApi({ limit: 100, isActive: true })
       .then((res) => {
         if (res.success && res.data?.items) {
           setAmenityOptions(res.data.items);

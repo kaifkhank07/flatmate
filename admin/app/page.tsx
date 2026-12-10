@@ -5,7 +5,7 @@ import { gsap } from "gsap";
 import { brand } from "@/brand.config";
 import Logo from "@/components/logo";
 import { motionOff } from "@/lib/motion";
-import { adminLogin } from "@/lib/api";
+import { adminLogin, initializeAdminAuth } from "@/lib/api";
 import "./login.css";
 
 /** Login: preloader counter, masked headline, orbiting scene, curtain exit. */
@@ -18,6 +18,18 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    initializeAdminAuth().then((admin) => {
+      if (!active || !admin) return;
+      const targetPath = admin.role === "super_admin" ? "/super-admin/dashboard" : "/admin/dashboard";
+      router.replace(targetPath);
+    });
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   useEffect(() => {
     if (motionOff()) { setPre(false); return; }
@@ -91,7 +103,7 @@ export default function LoginPage() {
         <div className="l-left">
           {/* <div className="brand"><Logo variant="light" height={brand.logo.height.login} /></div> */}
           <div className="l-inner">
-            <h1 className="l-title">Flatmate Marketplace<br /><em>Admin Control</em></h1>
+            <h1 className="l-title">Flat and Flatmate<br /><em>Admin Control</em></h1>
             <p className="l-sub">Manage users, admin staff, verifications, and marketplace operations.</p>
 
             {errorMsg && (
@@ -131,7 +143,7 @@ export default function LoginPage() {
                 {loading ? "Authenticating…" : "Sign in to Dashboard"}
               </button>
             </form>
-            <p className="l-foot">Protected Admin Portal · Flatmate Marketplace</p>
+            <p className="l-foot">Protected Admin Portal · Flat and Flatmate</p>
           </div>
         </div>
         <div className="l-right">

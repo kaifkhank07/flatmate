@@ -82,6 +82,12 @@ export default function Topbar({ onSearch }: { onSearch: () => void }) {
     };
     window.addEventListener("admin_notifications_changed", handleUnreadUpdate);
 
+    const handleAuthUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<AdminItem | null>;
+      setCurrentAdmin(customEvent.detail ?? getStoredAdminUser());
+    };
+    window.addEventListener("admin_auth_updated", handleAuthUpdate);
+
     const h = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) setPop(false);
       if (!userRef.current?.contains(e.target as Node)) setUserMenu(false);
@@ -90,6 +96,7 @@ export default function Topbar({ onSearch }: { onSearch: () => void }) {
     return () => {
       clearInterval(interval);
       window.removeEventListener("admin_notifications_changed", handleUnreadUpdate);
+      window.removeEventListener("admin_auth_updated", handleAuthUpdate);
       document.removeEventListener("click", h);
     };
   }, [refreshUnread]);

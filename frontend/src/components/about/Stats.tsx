@@ -14,30 +14,22 @@ export default function Stats() {
                 {/* Left Content */}
                 <div className="flex flex-col justify-start">
                     <SectionHeading
-                        title="Measured by trust, safety, and community."
+                        title="Where better spaces meet better connections."
+                        description="Finding accommodation is easier when the right opportunities and the right people come together. That's what Flat & Flatmate is built around."
                         className="text-white max-w-lg"
                     />
                 </div>
 
                 {/* Right Stats */}
-                <div className="space-y-12 lg:space-y-24">
+                <div className="space-y-12 lg:space-y-20">
                     {stats.map((item, index) => (
-                        <div
-                            key={index}
-                            className="grid grid-cols-[minmax(180px,auto)_1fr] gap-12 lg:gap-x-16 items-start"
-                        >
-                            {/* Number */}
-                            <div className="flex-shrink-0">
-                                <NumberRoller
-                                    value={item.value}
-                                    suffix={item.suffix}
-                                    className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-medium text-white -tracking-[0.03em]"
-                                />
-                            </div>
+                        <div key={index}>
+                            <div className="w-full lg:max-w-2xl lg:ml-auto">
+                                <h3 className="font-roboto-serif text-white text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight leading-tight">
+                                    {item.title}
+                                </h3>
 
-                            {/* Description */}
-                            <div className="max-w-sm lg:ml-auto">
-                                <p className="text-white text-xs sm:text-sm md:text-base text-text-light mt-2 md:mt-4 font-regular opacity-90">
+                                <p className="text-white/75 text-sm sm:text-base mt-3 leading-relaxed">
                                     {item.description}
                                 </p>
                             </div>
@@ -48,3 +40,28 @@ export default function Stats() {
         </section>
     );
 }
+
+
+{/* Right Stats */ }
+{/* <div className="space-y-12 lg:space-y-24">
+    {stats.map((item, index) => (
+        <div
+            key={index}
+            className="grid grid-cols-[minmax(180px,auto)_1fr] gap-12 lg:gap-x-16 items-start"
+        >
+            <div className="flex-shrink-0">
+                <NumberRoller
+                    value={item.value}
+                    suffix={item.suffix}
+                    className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-medium text-white -tracking-[0.03em]"
+                />
+            </div>
+
+            <div className="max-w-sm lg:ml-auto">
+                <p className="text-white text-xs sm:text-sm md:text-base text-text-light mt-2 md:mt-4 font-regular opacity-90">
+                    {item.description}
+                </p>
+            </div>
+        </div>
+    ))}
+</div> */}

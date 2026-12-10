@@ -3,6 +3,8 @@ import { config } from '../config/env';
 
 export const ACCESS_TOKEN_COOKIE_NAME = 'accessToken';
 export const REFRESH_TOKEN_COOKIE_NAME = 'refreshToken';
+export const ADMIN_ACCESS_TOKEN_COOKIE_NAME = 'admin_access_token';
+export const ADMIN_REFRESH_TOKEN_COOKIE_NAME = 'admin_refresh_token';
 
 /**
  * Parse standard duration string (e.g. '15m', '30d', '1h', '7d', '900s') into milliseconds.
@@ -110,4 +112,25 @@ export const clearAuthCookies = (res: Response): void => {
   const clearOptions = getClearCookieOptions();
   res.clearCookie(ACCESS_TOKEN_COOKIE_NAME, clearOptions);
   res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, clearOptions);
+};
+
+/**
+ * Helper to set both admin access and refresh HTTP-only cookies on the response
+ */
+export const setAdminAuthCookies = (
+  res: Response,
+  accessToken: string,
+  refreshToken: string
+): void => {
+  res.cookie(ADMIN_ACCESS_TOKEN_COOKIE_NAME, accessToken, getAccessTokenCookieOptions());
+  res.cookie(ADMIN_REFRESH_TOKEN_COOKIE_NAME, refreshToken, getRefreshTokenCookieOptions());
+};
+
+/**
+ * Helper to clear admin auth HTTP-only cookies on the response
+ */
+export const clearAdminAuthCookies = (res: Response): void => {
+  const clearOptions = getClearCookieOptions();
+  res.clearCookie(ADMIN_ACCESS_TOKEN_COOKIE_NAME, clearOptions);
+  res.clearCookie(ADMIN_REFRESH_TOKEN_COOKIE_NAME, clearOptions);
 };

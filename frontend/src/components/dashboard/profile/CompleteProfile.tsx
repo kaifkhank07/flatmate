@@ -15,10 +15,12 @@ import {
   ImageIcon,
   X,
   ChevronRight,
+  Crop,
 } from "lucide-react";
 import SectionHeading from "@/components/utils/SectionHeading";
 import LoadingState from "@/components/utils/LoadingState";
 import EmptyState from "@/components/utils/EmptyState";
+import ImageCropModal from "@/components/utils/ImageCropModal";
 
 type GenderType = "male" | "female" | "other" | "any" | "";
 type OccupationType =
@@ -79,6 +81,12 @@ export default function CompleteProfile() {
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isImageRemoved, setIsImageRemoved] = useState<boolean>(false);
+
+  // Image Crop Modal State
+  const [cropSourceUrl, setCropSourceUrl] = useState<string | null>(null);
+  const [cropFileName, setCropFileName] = useState<string>("profile-image.jpg");
+  const [cropMimeType, setCropMimeType] = useState<"image/jpeg" | "image/png" | "image/webp">("image/jpeg");
+  const [isCropModalOpen, setIsCropModalOpen] = useState(false);
 
   // Status & UI States
   const [isSaving, setIsSaving] = useState(false);
@@ -193,8 +201,16 @@ export default function CompleteProfile() {
     if (statusMessage) setStatusMessage(null);
   };
 
-  // Local File Selection Handler
+  // Local File Selection Handler -> opens 1:1 square cropper modal
   const handleFileSelected = (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      setStatusMessage({
+        type: "error",
+        text: "Please upload a valid image file (jpg, png, or webp).",
+      });
+      return;
+    }
+
     if (file.size > 5 * 1024 * 1024) {
       setStatusMessage({
         type: "error",
@@ -203,12 +219,47 @@ export default function CompleteProfile() {
       return;
     }
 
-    setSelectedFile(file);
+    if (cropSourceUrl && cropSourceUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(cropSourceUrl);
+    }
+
+    const mimeType: "image/jpeg" | "image/png" | "image/webp" =
+      file.type === "image/png"
+        ? "image/png"
+        : file.type === "image/webp"
+        ? "image/webp"
+        : "image/jpeg";
+
+    setCropSourceUrl(URL.createObjectURL(file));
+    setCropFileName(file.name || "profile-image.jpg");
+    setCropMimeType(mimeType);
+    setIsCropModalOpen(true);
+    if (statusMessage) setStatusMessage(null);
+  };
+
+  const handleCropCancel = () => {
+    setIsCropModalOpen(false);
+    // Keep existing crop source if user already confirmed a crop and was only re-adjusting
+    if (!selectedFile && cropSourceUrl && cropSourceUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(cropSourceUrl);
+      setCropSourceUrl(null);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleCropConfirm = (croppedFile: File) => {
+    if (previewUrl && previewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(previewUrl);
+    }
+
+    setSelectedFile(croppedFile);
     setSelectedAvatarId(null);
     setIsImageRemoved(false);
-    setPreviewUrl(URL.createObjectURL(file));
+    setPreviewUrl(URL.createObjectURL(croppedFile));
+    setIsCropModalOpen(false);
     clearFieldError("visual");
     if (statusMessage) setStatusMessage(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -245,6 +296,13 @@ export default function CompleteProfile() {
 
   // Local Image Removal Handler
   const handlePhotoDelete = () => {
+    if (previewUrl && previewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    if (cropSourceUrl && cropSourceUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(cropSourceUrl);
+    }
+    setCropSourceUrl(null);
     setSelectedFile(null);
     setSelectedAvatarId(null);
     setPreviewUrl(null);
@@ -255,6 +313,13 @@ export default function CompleteProfile() {
 
   // Local Avatar Selection Handler
   const handleAvatarSelect = (avatarId: string) => {
+    if (previewUrl && previewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    if (cropSourceUrl && cropSourceUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(cropSourceUrl);
+    }
+    setCropSourceUrl(null);
     const targetAvatar = avatars.find((a) => a._id === avatarId);
     setSelectedAvatarId(avatarId);
     setSelectedFile(null);
@@ -629,13 +694,14 @@ export default function CompleteProfile() {
 
             <div className="p-2">
               {previewUrl ? (
-                <div className="flex justify-center sm:justify-start py-2">
+                <div className="flex flex-col sm:flex-row items-center sm:items-center justify-center sm:justify-start gap-4 py-2">
                   <div className="relative inline-block">
                     <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-[#E2EFF8] bg-white relative shadow-sm">
                       <Image
                         src={previewUrl}
                         alt="Selected Visual Preview"
                         fill
+                        unoptimized={previewUrl.startsWith("blob:")}
                         className="object-cover"
                       />
                     </div>
@@ -650,6 +716,17 @@ export default function CompleteProfile() {
                       <X className="w-3.5 h-3.5 text-white" />
                     </button>
                   </div>
+
+                  {selectedFile && cropSourceUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCropModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-[#0066F9] bg-[#F3F9FD] hover:bg-[#E4F1FB] border border-[#CFE4F6] transition-colors cursor-pointer"
+                    >
+                      <Crop className="w-3.5 h-3.5" />
+                      <span>Adjust Crop</span>
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -800,6 +877,16 @@ export default function CompleteProfile() {
           </div>
         </form>
       </div>
+
+      <ImageCropModal
+        open={isCropModalOpen}
+        imageSrc={cropSourceUrl}
+        fileName={cropFileName}
+        mimeType={cropMimeType}
+        cropShape="round"
+        onCancel={handleCropCancel}
+        onCropComplete={handleCropConfirm}
+      />
     </section>
   );
 }

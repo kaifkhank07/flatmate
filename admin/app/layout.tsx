@@ -6,10 +6,10 @@ import "./globals.css";
 import "quill/dist/quill.snow.css";
 
 export const metadata: Metadata = {
-  title: `${brand.name} — Admin`,
+  title: `${brand.name} - Admin`,
   description: brand.tagline,
   icons: {
-    icon: brand.logo.dark, 
+    icon: brand.logo.dark,
   },
 };
 

@@ -20,6 +20,13 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
   useEffect(() => {
     try { setMini(localStorage.getItem("ls-mini") === "1"); } catch { }
     setCurrentAdmin(getStoredAdminUser());
+
+    const handleAuthUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<AdminItem | null>;
+      setCurrentAdmin(customEvent.detail ?? getStoredAdminUser());
+    };
+    window.addEventListener("admin_auth_updated", handleAuthUpdate);
+    return () => window.removeEventListener("admin_auth_updated", handleAuthUpdate);
   }, []);
 
   useEffect(() => {
@@ -83,7 +90,7 @@ export default function Sidebar({ open, onClose }: { open: boolean; onClose: () 
               href={item.href}
               title={item.label}
               onClick={onClose}
-              className={`nav-item ${path === item.href ? "active" : ""}`}
+              className={`nav-item ${path === item.href || path.startsWith(`${item.href}/`) ? "active" : ""}`}
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>

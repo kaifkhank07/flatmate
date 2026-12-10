@@ -747,10 +747,15 @@ export const useListingStore = create<ListingState>((set, get) => ({
       const [amenitiesRes, citiesRes, preferencesRes] = await Promise.allSettled(
         [
           apiClient.get<ApiResponse<{ items: AmenityItem[] } | AmenityItem[]>>(
-            '/property-amenities'
+            '/property-amenities',
+            { params: { isActive: true, limit: 100 } }
           ),
-          apiClient.get<ApiResponse<CityItem[]>>('/cities'),
-          apiClient.get<ApiResponse<UserPreferenceItem[]>>('/user-preferences'),
+          apiClient.get<ApiResponse<CityItem[]>>('/cities', {
+            params: { isActive: true, limit: 100 },
+          }),
+          apiClient.get<ApiResponse<UserPreferenceItem[]>>('/user-preferences', {
+            params: { status: 'active', isActive: true, limit: 100 },
+          }),
         ]
       );
 

@@ -164,11 +164,11 @@ export const createProperty = async (req: Request, res: Response): Promise<Respo
       propertyType: body.propertyType || 'flat_apartment',
       propertyDetails: body.propertyDetails
         ? {
-            ...(body.propertyDetails.floor !== undefined && { floor: Number(body.propertyDetails.floor) }),
-            ...(body.propertyDetails.totalFloors !== undefined && { totalFloors: Number(body.propertyDetails.totalFloors) }),
-            ...(body.propertyDetails.facing && { facing: body.propertyDetails.facing }),
-            ...(body.propertyDetails.bedrooms && { bedrooms: body.propertyDetails.bedrooms }),
-          }
+          ...(body.propertyDetails.floor !== undefined && { floor: Number(body.propertyDetails.floor) }),
+          ...(body.propertyDetails.totalFloors !== undefined && { totalFloors: Number(body.propertyDetails.totalFloors) }),
+          ...(body.propertyDetails.facing && { facing: body.propertyDetails.facing }),
+          ...(body.propertyDetails.bedrooms && { bedrooms: body.propertyDetails.bedrooms }),
+        }
         : undefined,
       brokerage: Boolean(body.brokerage),
       postedBy,
@@ -233,7 +233,7 @@ export const createProperty = async (req: Request, res: Response): Promise<Respo
         category: 'ADMINISTRATIVE',
         title: 'New Property Listing Awaiting Review',
         message: `A new property listing "${property.title}" has been submitted and is waiting for review.`,
-        actionUrl: '/admin/properties',
+        actionUrl: `/admin/properties/${property._id}`,
         data: { listingId: property._id.toString(), listingType: 'property' },
         priority: 'NORMAL',
       }).catch((err) => logger.warn('[PropertyController] Failed to notify admins of new property', err));
@@ -521,8 +521,8 @@ export const updateProperty = async (req: Request, res: Response): Promise<Respo
     if (body.propertyDetails !== undefined) {
       const existingDetails = property.propertyDetails
         ? (typeof (property.propertyDetails as any).toObject === 'function'
-            ? (property.propertyDetails as any).toObject()
-            : property.propertyDetails)
+          ? (property.propertyDetails as any).toObject()
+          : property.propertyDetails)
         : {};
       const updatedDetails: any = {
         ...existingDetails,
@@ -643,7 +643,7 @@ export const updateProperty = async (req: Request, res: Response): Promise<Respo
         category: 'ADMINISTRATIVE',
         title: 'Re-submitted Property Listing Awaiting Review',
         message: `The previously rejected property listing "${property.title}" has been updated by the owner and re-submitted for moderation.`,
-        actionUrl: '/admin/properties',
+        actionUrl: `/admin/properties/${property._id}`,
         data: { listingId: property._id.toString(), listingType: 'property' },
         priority: 'NORMAL',
       }).catch((err) => logger.warn('[PropertyController] Failed to notify admins of re-submitted property', err));
@@ -1233,9 +1233,8 @@ export const bulkUpdatePropertyStatus = async (req: Request, res: Response): Pro
           eventType: 'LISTING_UNPUBLISHED',
           category: 'LISTING_UPDATES',
           title: status === 'blocked' ? 'Listing Blocked' : 'Listing Closed',
-          message: `Your property listing "${property.title}" has been ${
-            status === 'blocked' ? 'blocked by moderation' : 'closed'
-          }.`,
+          message: `Your property listing "${property.title}" has been ${status === 'blocked' ? 'blocked by moderation' : 'closed'
+            }.`,
           actionUrl: `/my-listings/${property.slug || property._id}`,
           data: { listingId: property._id.toString(), listingType: 'property', status },
           priority: 'NORMAL',

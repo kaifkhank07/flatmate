@@ -1,13 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useCallback } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { usePageMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
 import {
   fetchUsers,
-  fetchUserDetails,
   UserItem,
-  UserProfileItem,
   PaginationMeta,
   getStoredAdminUser,
 } from "@/lib/api";
@@ -23,8 +23,12 @@ import CreateUserDialog from "./CreateUserDialog";
 import EditUserDialog from "./EditUserDialog";
 import DeleteUserDialog from "./DeleteUserDialog";
 import ToggleUserStatusDialog from "./ToggleUserStatusDialog";
-import EditUserProfileDialog from "./EditUserProfileDialog";
-import UserDetailsDrawer from "./UserDetailsDrawer";
+import {
+  formatUserType,
+  getStatusTone,
+  getUserTypeTone,
+  resolveUserAvatarSrc,
+} from "./userHelpers";
 
 import { Plus, RotateCw } from "lucide-react";
 
@@ -55,6 +59,9 @@ export default function UsersManager({
 }) {
   usePageMotion();
   const toast = useToast();
+  const router = useRouter();
+  const pathname = usePathname();
+  const basePath = pathname.startsWith("/super-admin") ? "/super-admin/users" : "/admin/users";
 
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<UserItem[]>([]);
@@ -72,18 +79,12 @@ export default function UsersManager({
   const adminUser = getStoredAdminUser();
   const isSuperAdmin = adminUser?.role === "super_admin";
 
-  // Selected User Drawer / Details state
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [drawerRefreshKey, setDrawerRefreshKey] = useState(0);
-
   // Dialog Selection States
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editUser, setEditUser] = useState<UserItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UserItem | null>(null);
   const [deleteModeTarget, setDeleteModeTarget] = useState<"soft" | "hard" | "restore">("soft");
   const [statusTarget, setStatusTarget] = useState<UserItem | null>(null);
-  const [editProfileUser, setEditProfileUser] = useState<UserItem | null>(null);
-  const [editProfileData, setEditProfileData] = useState<UserProfileItem | null>(null);
 
   const hasActiveFilters = Boolean(search.trim() || filter !== "all" || userTypeFilter !== "all");
 
@@ -92,21 +93,6 @@ export default function UsersManager({
     setFilter("all");
     setUserTypeFilter("all");
     setPage(1);
-  };
-
-  // Open Edit Profile Modal
-  const handleOpenProfileEdit = async (u: UserItem, prof?: UserProfileItem | null) => {
-    setEditProfileUser(u);
-    if (prof !== undefined) {
-      setEditProfileData(prof);
-    } else {
-      const res = await fetchUserDetails(u._id);
-      if (res.success && res.data) {
-        setEditProfileData(res.data.profile);
-      } else {
-        setEditProfileData(null);
-      }
-    }
   };
 
   // Fetch Users List
@@ -147,59 +133,11 @@ export default function UsersManager({
 
   const handleUserUpdated = useCallback(() => {
     loadUsers();
-    setDrawerRefreshKey((prev) => prev + 1);
   }, [loadUsers]);
 
   useEffect(() => {
     loadUsers();
   }, [loadUsers]);
-
-  const getUserTypeTone = (type?: string) => {
-    switch (type) {
-      case "owner":
-        return "iris";
-      case "flatmate":
-        return "mint";
-      case "agent":
-        return "amber";
-      case "tenant":
-        return "sand";
-      default:
-        return "sand";
-    }
-  };
-
-  const formatUserType = (type?: string) => {
-    if (!type) return "Flatmate";
-    return type.charAt(0).toUpperCase() + type.slice(1);
-  };
-
-  const getStatusTone = (status: string) => {
-    switch (status) {
-      case "active":
-        return "mint";
-      case "inactive":
-      case "deleted":
-        return "rose";
-      default:
-        return "sand";
-    }
-  };
-
-  const getVerificationTone = (status: string) => {
-    switch (status) {
-      case "not_submitted":
-        return "sand";
-      case "pending":
-        return "amber";
-      case "approved":
-        return "mint";
-      case "rejected":
-        return "rose";
-      default:
-        return "sand";
-    }
-  };
 
   return (
     <>
@@ -292,23 +230,16 @@ export default function UsersManager({
                     </td>
                   </tr>
                 ) : (
-                  users.map((u, idx) => {
+                  users.map((u) => {
                     const fullName = [u.firstName, u.lastName].filter(Boolean).join(" ");
-                    const avatarSrc =
-                      u.image?.url ||
-                      (typeof u.image === "string" ? u.image : null) ||
-                      (typeof u.avatar === "string" ? u.avatar : u.avatar?.image?.url) ||
-                      u.photoUrl ||
-                      u.profile?.image?.url ||
-                      (u.profile?.avatar as any)?.image?.url ||
-                      undefined;
+                    const avatarSrc = resolveUserAvatarSrc(u, u.profile);
 
                     return (
                       <tr key={u._id}>
                         <td
                           className="td-person"
                           style={{ cursor: "pointer" }}
-                          onClick={() => setSelectedUserId(u._id)}
+                          onClick={() => router.push(`${basePath}/${u._id}`)}
                         >
                           <Avatar src={avatarSrc} name={fullName || u.email || u.mobile} size={48} />
                           <div>
@@ -353,17 +284,24 @@ export default function UsersManager({
                         <td>{new Date(u.createdAt).toLocaleDateString()}</td>
                         <td>
                           <div style={{ display: "flex", gap: 6 }}>
-                            <button
+                            <Link
+                              href={`${basePath}/${u._id}`}
                               className="btn btn-ghost sm whitespace-nowrap"
-                              onClick={() => setSelectedUserId(u._id)}
-                              title="View Details"
+                              title="View User Details"
                             >
-                              Profile
-                            </button>
+                              View
+                            </Link>
+                            <Link
+                              href={`${basePath}/${u._id}/edit`}
+                              className="btn btn-ghost sm whitespace-nowrap"
+                              title="Edit Profile & Preferences"
+                            >
+                              Edit Profile
+                            </Link>
                             <button
                               className="btn btn-ghost sm whitespace-nowrap"
                               onClick={() => setEditUser(u)}
-                              title="Edit Status"
+                              title="Edit Account Status"
                             >
                               Edit Account
                             </button>
@@ -446,14 +384,6 @@ export default function UsersManager({
         </Card>
       </div>
 
-      <UserDetailsDrawer
-        selectedUserId={selectedUserId}
-        refreshKey={drawerRefreshKey}
-        onClose={() => setSelectedUserId(null)}
-        onOpenProfileEdit={(user, profile) => handleOpenProfileEdit(user, profile)}
-        onOpenStatusEdit={(user) => setEditUser(user)}
-      />
-
       <CreateUserDialog
         open={showCreateModal}
         onClose={() => setShowCreateModal(false)}
@@ -477,13 +407,6 @@ export default function UsersManager({
       <ToggleUserStatusDialog
         user={statusTarget}
         onClose={() => setStatusTarget(null)}
-        onSuccess={handleUserUpdated}
-      />
-
-      <EditUserProfileDialog
-        user={editProfileUser}
-        profile={editProfileData}
-        onClose={() => setEditProfileUser(null)}
         onSuccess={handleUserUpdated}
       />
     </>

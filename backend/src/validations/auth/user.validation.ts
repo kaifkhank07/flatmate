@@ -46,9 +46,29 @@ export const updateUserSchema = z.object({
   }),
 });
 
+const optionalEmailInput = z.preprocess((val) => {
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    return trimmed === '' ? null : trimmed.toLowerCase();
+  }
+  return val;
+}, z.string().email('Invalid email address').nullable().optional());
+
+const optionalMobileInput = z.preprocess((val) => {
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    return trimmed === '' ? null : trimmed;
+  }
+  return val;
+}, z.string().regex(/^[0-9+\s-]{8,15}$/, 'Invalid mobile number').nullable().optional());
+
 export const updateUserByAdminSchema = z.object({
   body: z.object({
     userType: userTypeSchema.optional(),
+    email: optionalEmailInput,
+    mobile: optionalMobileInput,
+    emailVerified: z.boolean().optional(),
+    mobileVerified: z.boolean().optional(),
     accountStatus: z.enum(['active', 'inactive']).optional(),
     profileVerified: z.boolean().optional(),
     verificationStatus: z

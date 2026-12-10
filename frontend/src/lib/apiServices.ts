@@ -163,8 +163,15 @@ export interface PropertyAmenityItem {
  * Fetch Property Amenities
  * GET /api/property-amenities
  */
-export async function fetchPropertyAmenitiesApi(params?: { page?: number; limit?: number; search?: string }) {
-  const res = await apiClient.get<ApiResponse<{ items: PropertyAmenityItem[]; total: number }>>("/property-amenities", { params });
+export async function fetchPropertyAmenitiesApi(params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  isActive?: boolean;
+}) {
+  const res = await apiClient.get<ApiResponse<{ items: PropertyAmenityItem[]; total: number }>>("/property-amenities", {
+    params: { isActive: true, ...params },
+  });
   return res.data;
 }
 
@@ -179,8 +186,16 @@ export interface UserPreferenceItem {
  * Fetch Lifestyle User Preferences
  * GET /api/user-preferences
  */
-export async function fetchUserPreferencesApi(params?: { page?: number; limit?: number; search?: string }) {
-  const res = await apiClient.get<ApiResponse<{ items: UserPreferenceItem[]; total: number }>>("/user-preferences", { params });
+export async function fetchUserPreferencesApi(params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: "active" | "inactive" | "all";
+  isActive?: boolean;
+}) {
+  const res = await apiClient.get<ApiResponse<{ items: UserPreferenceItem[]; total: number }>>("/user-preferences", {
+    params: { status: "active", isActive: true, ...params },
+  });
   return res.data;
 }
 

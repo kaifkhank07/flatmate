@@ -139,7 +139,7 @@ export default function PropertyCreationForm({
   // Fetch Amenities on Component Load
   useEffect(() => {
     setLoadingAmenities(true);
-    fetchPropertyAmenitiesApi({ limit: 100 })
+    fetchPropertyAmenitiesApi({ limit: 100, isActive: true })
       .then((res) => {
         if (res.success && res.data?.items) {
           setAmenityOptions(res.data.items);
