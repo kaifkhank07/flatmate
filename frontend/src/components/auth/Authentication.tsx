@@ -56,13 +56,13 @@ export default function Authentication({
         )}
 
         {/* Bottom Footer Link */}
-        <div className="pt-4 text-sm sm:text-base md:text-lg text-gray-400 font-medium">
-          Having Trouble?{" "}
+        <div className="pt-4 flex flex-wrap items-center gap-1.5 text-sm sm:text-base md:text-lg text-gray-400 font-medium">
+          <span className="leading-tight mb-0.5">Having Trouble?</span>
           <Link
             href="/support"
-            className="text-gray-700 font-medium cursor-pointer bg-transparent border-none p-0 inline"
+            className="text-gray-700 font-medium cursor-pointer bg-transparent border-none p-0 inline-flex items-center"
           >
-            <LineRoll text="Get Support" className="mb-0.5" lineClassName="bg-gray-700" />
+            <LineRoll text="Get Support" lineClassName="bg-gray-700" />
           </Link>
         </div>
       </div>
