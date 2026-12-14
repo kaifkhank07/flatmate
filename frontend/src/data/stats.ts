@@ -20,7 +20,7 @@ export const useStatsData = (): StatItem[] => {
             id: "projects",
             value: 100,
             suffix: "%",
-            title: "More ways to find yoour fit",
+            title: "More ways to find your fit",
             description:
                 "From private rooms and entire flats to shared accommodation and flatmate opportunities, explore different living arrangements in one place.",
         },

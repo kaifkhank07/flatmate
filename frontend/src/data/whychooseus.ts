@@ -27,7 +27,7 @@ export const useWhyChooseUs = (): WhyChooseUsItem[] => {
             icon: assets.whychooseus3,
         },
         {
-            title: "Communnity Network",
+            title: "Community Network",
             description: "Connect through accommodation communities.",
             icon: assets.whychooseus4,
         },
