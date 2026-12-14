@@ -309,7 +309,7 @@ export default function FlatmateRequirementPropertyDetails({
                       {postTitle}
                     </h2>
                     {/* {listing.postedBy && (
-                      <span className="px-3 py-0.5 rounded-full text-xs font-medium capitalize bg-blue-50 text-blue-700 border border-blue-200">
+                      <span className="hidden lg:block px-3 py-0.5 rounded-full text-xs font-medium capitalize bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
                         Posted by {listing.postedBy}
                       </span>
                     )} */}

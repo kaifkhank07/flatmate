@@ -7,6 +7,7 @@ import MobileNavbar from "@/components/layout/MobileNavbar";
 import Footer from "@/components/layout/Footer";
 import AuthInitializer from "@/components/layout/AuthInitializer";
 import ChatBot from "@/components/layout/ChatBot";
+import ListingRecallDialog from "@/components/listing/ListingRecallDialog";
 
 /**
  * Checks whether the current path is a public page accessible without login.
@@ -46,6 +47,7 @@ export default function ClientLayoutWrapper({
       {!isLoginRoute && <Navbar />}
       <SmoothScroll />
       {children}
+      <ListingRecallDialog />
       {showChatBot && <ChatBot />}
       {!isLoginRoute && <MobileNavbar />}
       {!isLoginRoute && <Footer />}

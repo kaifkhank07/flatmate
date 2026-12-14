@@ -386,10 +386,13 @@ export default function PropertyDetails({ listing, listingData }: PropertyDetail
             <hr className="lg:hidden border-gray-200 border-t my-1.5 sm:my-2" />
 
             <div className="space-y-3 sm:space-y-3.5 min-w-0">
-              <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
-                BASIC OVERVIEW  <span className="lg:hidden mb-0.5 px-3 py-0.5 rounded-full text-xs font-medium capitalize bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
-                  Posted by {listing.postedBy}
-                </span>
+              <h3 className="flex flex-wrap items-center gap-2 text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
+                <span>BASIC OVERVIEW </span>
+                {listing.postedBy && (
+                  <span className="lg:hidden inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium capitalize bg-blue-50 text-blue-700 border border-blue-200 shrink-0 tracking-normal">
+                    Posted by {listing.postedBy}
+                  </span>
+                )}
               </h3>
 
               <div className="relative flex items-start justify-between gap-4 min-w-0">

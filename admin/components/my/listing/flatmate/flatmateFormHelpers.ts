@@ -1,6 +1,30 @@
-import { uploadImageApi, PropertyMediaItem, ListingStatus } from "@/lib/api";
+import { uploadImageApi, PropertyMediaItem, ListingStatus, FlatmatePostedBy } from "@/lib/api";
 import { getDescriptionPlainTextLength, validateDescriptionContact } from "@/lib/contactFilter";
 import { isRichTextEmpty } from "../shared/ListingRichTextEditor";
+
+export const SUPPORTED_FLATMATE_POSTED_BY: readonly FlatmatePostedBy[] = [
+  "owner",
+  "flatmate",
+  "agent",
+  "tenant",
+] as const;
+
+/**
+ * Normalizes a userType / postedBy value into a supported FlatmatePostedBy enum value.
+ */
+export function normalizeFlatmatePostedBy(
+  userType?: string,
+  fallback: FlatmatePostedBy = "flatmate"
+): FlatmatePostedBy {
+  const normalized = userType?.trim().toLowerCase();
+  if (
+    normalized &&
+    (SUPPORTED_FLATMATE_POSTED_BY as readonly string[]).includes(normalized)
+  ) {
+    return normalized as FlatmatePostedBy;
+  }
+  return fallback;
+}
 
 export interface FlatmateMediaItemState {
   id: string;
@@ -99,15 +123,7 @@ export function validateFlatmateForm(input: FlatmateValidationInput): string | n
     );
   }
 
-  if (input.preferenceOptionsCount >= 3 && input.userPreferencesCount < 3) {
-    return "Please select at least 3 lifestyle preferences.";
-  }
-
   if (input.postType === "partner") {
-    if (input.amenityOptionsCount >= 3 && input.amenitiesCount < 3) {
-      return "Please select at least 3 property amenities.";
-    }
-
     if (input.imageCount === 0) {
       return "At least one requirement photo is required for partner requirements.";
     }
@@ -172,6 +188,7 @@ export async function resolveAndUploadFlatmateImages(
 export interface BuildFlatmatePayloadInput {
   userId: string;
   selectedUserType: string;
+  postedBy?: FlatmatePostedBy;
   title: string;
   description: string;
   postType: "property" | "partner";
@@ -222,6 +239,7 @@ export function buildFlatmateRequirementPayload(input: BuildFlatmatePayloadInput
     genderPreference: input.genderPreference,
     occupancyPreference: input.occupancyPreference,
     brokerage: resolvedBrokerage,
+    postedBy: input.postedBy || "flatmate",
     occupationPreference: input.occupationPreference,
     userPreferences: input.userPreferences,
     status: input.status,

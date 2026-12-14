@@ -57,7 +57,7 @@ export default function FlatmateRequirementEditDialog({
   const [postType, setPostType] = useState<"property" | "partner">("property");
   const [propertyType, setPropertyType] = useState<"room" | "flat" | "pg" | "shared_apartment">("flat");
   const [partnerType, setPartnerType] = useState<"roommate" | "flatmate">("flatmate");
-  const [postedBy, setPostedBy] = useState<"owner" | "flatmate">("flatmate");
+  const [postedBy, setPostedBy] = useState<"owner" | "flatmate" | "agent" | "tenant">("flatmate");
   const [floor, setFloor] = useState<number | "">("");
   const [totalFloors, setTotalFloors] = useState<number | "">("");
   const [facing, setFacing] = useState<string>("");
@@ -125,7 +125,7 @@ export default function FlatmateRequirementEditDialog({
       setPostType(item.postType || "property");
       setPropertyType(item.propertyType || "flat");
       setPartnerType(item.partnerType || "flatmate");
-      setPostedBy((item.postedBy as any) || "flatmate");
+      setPostedBy((item.postedBy as any) || (item.userId as any)?.userType || "flatmate");
       setFloor(
         item.propertyDetails?.floor !== undefined
           ? item.propertyDetails.floor
@@ -374,17 +374,7 @@ export default function FlatmateRequirementEditDialog({
       return;
     }
 
-    if (preferenceOptions.length >= 3 && userPreferences.length < 3) {
-      toast("Please select at least 3 user preferences.");
-      return;
-    }
-
     if (postType === "partner") {
-      if (amenityOptions.length >= 3 && amenities.length < 3) {
-        toast("Please select at least 3 property amenities.");
-        return;
-      }
-
       if (imageItems.length === 0) {
         toast("At least one requirement photo is required for partner requirements.");
         return;
@@ -893,6 +883,8 @@ export default function FlatmateRequirementEditDialog({
                   >
                     <option value="flatmate">Flatmate</option>
                     <option value="owner">Owner</option>
+                    <option value="agent">Agent</option>
+                    <option value="tenant">Tenant</option>
                   </select>
                 </div>
               </div>
@@ -1099,7 +1091,7 @@ export default function FlatmateRequirementEditDialog({
                   {preferenceOptions.length > 0 && (
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                        User / Lifestyle Preferences ({userPreferences.length} / 3 min selected) <span className="text-rose-500">*</span>
+                        User / Lifestyle Preferences ({userPreferences.length} selected)
                       </label>
                       <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl">
                         {preferenceOptions.map((pref) => {
@@ -1451,7 +1443,7 @@ export default function FlatmateRequirementEditDialog({
                   {preferenceOptions.length > 0 && (
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                        User / Lifestyle Preferences ({userPreferences.length} / 3 min selected) <span className="text-rose-500">*</span>
+                        User / Lifestyle Preferences ({userPreferences.length} selected)
                       </label>
                       <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl">
                         {preferenceOptions.map((pref) => {
@@ -1478,7 +1470,7 @@ export default function FlatmateRequirementEditDialog({
                   {amenityOptions.length > 0 && (
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Property Amenities ({amenities.length} / 3 min selected) <span className="text-rose-500">*</span>
+                        Property Amenities ({amenities.length} selected)
                       </label>
                       <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl">
                         {amenityOptions.map((amenity) => {

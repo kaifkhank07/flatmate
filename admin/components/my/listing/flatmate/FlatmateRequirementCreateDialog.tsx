@@ -45,7 +45,7 @@ interface FormDataState {
   postType: "property" | "partner";
   propertyType: "room" | "flat" | "pg" | "shared_apartment";
   partnerType: "roommate" | "flatmate";
-  postedBy: "owner" | "flatmate";
+  postedBy: "owner" | "flatmate" | "agent" | "tenant";
   floor?: number | "";
   totalFloors?: number | "";
   facing?: string;
@@ -406,17 +406,7 @@ export default function FlatmateRequirementCreateDialog({
       return;
     }
 
-    if (preferenceOptions.length >= 3 && formData.userPreferences.length < 3) {
-      toast("Please select at least 3 user preferences.");
-      return;
-    }
-
     if (formData.postType === "partner") {
-      if (amenityOptions.length >= 3 && formData.amenities.length < 3) {
-        toast("Please select at least 3 property amenities.");
-        return;
-      }
-
       if (imageItems.length === 0) {
         toast("At least one requirement photo is required for partner requirements.");
         return;
@@ -679,7 +669,16 @@ export default function FlatmateRequirementCreateDialog({
                                 isSelected ? "bg-amber-100 font-semibold" : ""
                               }`}
                               onClick={() => {
-                                setFormData((prev) => ({ ...prev, userId: u._id }));
+                                const allowedPostedBy = ["owner", "flatmate", "agent", "tenant"];
+                                const nextPostedBy =
+                                  u.userType && allowedPostedBy.includes(u.userType.toLowerCase())
+                                    ? (u.userType.toLowerCase() as FormDataState["postedBy"])
+                                    : undefined;
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  userId: u._id,
+                                  ...(nextPostedBy ? { postedBy: nextPostedBy } : {}),
+                                }));
                                 setUserSearchTerm(displayLabel);
                                 setIsUserDropdownOpen(false);
                               }}
@@ -710,6 +709,8 @@ export default function FlatmateRequirementCreateDialog({
                 >
                   <option value="flatmate">Flatmate</option>
                   <option value="owner">Owner</option>
+                  <option value="agent">Agent</option>
+                  <option value="tenant">Tenant</option>
                 </select>
               </div>
             </div>
@@ -1022,7 +1023,7 @@ export default function FlatmateRequirementCreateDialog({
                 {preferenceOptions.length > 0 && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                      User / Lifestyle Preferences ({formData.userPreferences.length} / 3 min selected) <span className="text-rose-500">*</span>
+                      User / Lifestyle Preferences ({formData.userPreferences.length} selected)
                     </label>
                     <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl">
                       {preferenceOptions.map((pref) => {
@@ -1638,7 +1639,7 @@ export default function FlatmateRequirementCreateDialog({
                 {preferenceOptions.length > 0 && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                      User / Lifestyle Preferences ({formData.userPreferences.length} / 3 min selected) <span className="text-rose-500">*</span>
+                      User / Lifestyle Preferences ({formData.userPreferences.length} selected)
                     </label>
                     <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl">
                       {preferenceOptions.map((pref) => {
@@ -1665,7 +1666,7 @@ export default function FlatmateRequirementCreateDialog({
                 {amenityOptions.length > 0 && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Property Amenities ({formData.amenities.length} / 3 min selected) <span className="text-rose-500">*</span>
+                      Property Amenities ({formData.amenities.length} selected)
                     </label>
                     <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-xl">
                       {amenityOptions.map((amenity) => {

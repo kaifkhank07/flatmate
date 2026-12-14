@@ -216,7 +216,12 @@ export default function BlogDetailsPage({
                 </h3>
                 <div
                   className="ql-editor blog-content-rendered text-sm text-slate-800 leading-relaxed p-5 bg-slate-50 rounded-xl border border-slate-100 min-h-[150px]"
-                  style={{ whiteSpace: "normal" }}
+                  style={{
+                    whiteSpace: "normal",
+                    wordBreak: "normal",
+                    overflowWrap: "break-word",
+                    hyphens: "none",
+                  }}
                   dangerouslySetInnerHTML={{ __html: sanitizedContent }}
                 />
               </div>

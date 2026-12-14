@@ -58,7 +58,10 @@ export default function LatestBlog({
           </h2>
 
           {/* Paragraphs */}
-          <div className="space-y-2.5 sm:space-y-3 text-base sm:text-md text-gray-700 font-regular leading-relaxed">
+          <div
+            className="space-y-2.5 sm:space-y-3 text-base sm:text-md text-gray-700 font-regular leading-relaxed break-words"
+            style={{ wordBreak: "normal", overflowWrap: "break-word", hyphens: "none" }}
+          >
             {paragraphs.map((p, idx) => (
               <p key={idx}>{p}</p>
             ))}

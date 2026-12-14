@@ -58,6 +58,7 @@ export const createFlatmateRequirement = async (req: Request, res: Response): Pr
   let locationDoc: any = null;
   try {
     let userId: Types.ObjectId;
+    let creatorUserType: string | undefined;
 
     if ((req as any).admin) {
       const selectedUserId = req.body.userId || (req.user ? req.user._id.toString() : undefined);
@@ -69,14 +70,17 @@ export const createFlatmateRequirement = async (req: Request, res: Response): Pr
         return sendError(res, 'Target user account not found or is deleted', 404);
       }
       userId = new Types.ObjectId(selectedUserId);
+      creatorUserType = targetUser.userType;
     } else if (req.user) {
       userId = req.user._id;
+      creatorUserType = req.user.userType;
     } else if (req.body.userId && Types.ObjectId.isValid(req.body.userId)) {
       const targetUser = await User.findOne({ _id: req.body.userId, isDeleted: false });
       if (!targetUser) {
         return sendError(res, 'Target user account not found or is deleted', 404);
       }
       userId = new Types.ObjectId(req.body.userId);
+      creatorUserType = targetUser.userType;
     } else {
       return sendError(res, 'Authentication required', 401);
     }
@@ -97,6 +101,7 @@ export const createFlatmateRequirement = async (req: Request, res: Response): Pr
       furnishing,
       parking,
       brokerage,
+      postedBy,
       availableFrom,
       moveInDate,
       genderPreference,
@@ -161,6 +166,15 @@ export const createFlatmateRequirement = async (req: Request, res: Response): Pr
 
     const finalRent = rent !== undefined && rent !== null ? Number(rent) : Number(budget || 0);
 
+    const allowedPostedBy = ['owner', 'flatmate', 'agent', 'tenant'] as const;
+    const resolvedPostedBy =
+      postedBy !== undefined ? postedBy : creatorUserType || 'flatmate';
+
+    if (!allowedPostedBy.includes(resolvedPostedBy)) {
+      if (locationDoc) await locationService.deleteLocationIfUnreferenced(locationDoc._id);
+      return sendError(res, 'Invalid postedBy value', 400);
+    }
+
     // Construct creation payload ensuring mutually exclusive post type fields
     const postData: Partial<IFlatmateRequirement> = {
       userId,
@@ -178,6 +192,7 @@ export const createFlatmateRequirement = async (req: Request, res: Response): Pr
       furnishing: furnishing || 'semi_furnished',
       parking: Boolean(parking),
       brokerage: Boolean(brokerage),
+      postedBy: resolvedPostedBy,
       availableFrom: parseValidDate(availableFrom || moveInDate) || new Date(),
       genderPreference: genderPreference || 'any',
       occupancyPreference: occupancyPreference || 'any',
@@ -345,6 +360,10 @@ export const getMyFlatmateRequirements = async (req: Request, res: Response): Pr
       filter.partnerType = req.query.partnerType;
     }
 
+    if (req.query.postedBy && req.query.postedBy !== 'all') {
+      filter.postedBy = req.query.postedBy;
+    }
+
     const myBhk = req.query.bhk || req.query.bedrooms;
     if (myBhk && myBhk !== 'all') {
       filter['propertyDetails.bedrooms'] = myBhk;
@@ -409,6 +428,10 @@ export const getPublicFlatmateRequirements = async (req: Request, res: Response)
 
     if (req.query.partnerType) {
       filter.partnerType = req.query.partnerType;
+    }
+
+    if (req.query.postedBy && req.query.postedBy !== 'all') {
+      filter.postedBy = req.query.postedBy;
     }
 
     const myBhk = req.query.bhk || req.query.bedrooms;
@@ -549,6 +572,12 @@ export const updateFlatmateRequirement = async (req: Request, res: Response): Pr
     if (updateData.lifestylePreferences !== undefined && updateData.userPreferences === undefined) {
       updateData.userPreferences = updateData.lifestylePreferences;
       delete updateData.lifestylePreferences;
+    }
+    if (updateData.postedBy !== undefined) {
+      const allowedPostedBy = ['owner', 'flatmate', 'agent', 'tenant'] as const;
+      if (!allowedPostedBy.includes(updateData.postedBy)) {
+        return sendError(res, 'Invalid postedBy value', 400);
+      }
     }
     delete updateData.peopleCount;
     delete updateData.expiresAt;
@@ -963,6 +992,10 @@ export const getAdminFlatmateRequirements = async (req: Request, res: Response):
 
     if (req.query.partnerType) {
       filter.partnerType = req.query.partnerType;
+    }
+
+    if (req.query.postedBy && req.query.postedBy !== 'all') {
+      filter.postedBy = req.query.postedBy;
     }
 
     const myBhk = req.query.bhk || req.query.bedrooms;

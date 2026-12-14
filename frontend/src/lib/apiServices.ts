@@ -347,6 +347,33 @@ export async function getMyListingsApi(params?: GetMyListingsParams) {
 }
 
 /**
+ * Fetch total count of listings/requirements for the authenticated user.
+ * Does not modify Zustand store state; returns -1 on error to prevent false triggers or retry loops.
+ */
+export async function fetchUserListingCountApi(): Promise<number> {
+  try {
+    const res = await getMyListingsApi({ page: 1, limit: 1 });
+    const data = res?.data;
+    if (!res?.success || !data) {
+      return -1;
+    }
+
+    if (typeof data.pagination?.total === "number") {
+      return data.pagination.total;
+    }
+    if (typeof data.total === "number") {
+      return data.total;
+    }
+    if (Array.isArray(data.listings)) {
+      return data.listings.length;
+    }
+    return 0;
+  } catch {
+    return -1;
+  }
+}
+
+/**
  * Fetch location-based related listings for a listing ID or slug
  * GET /api/listings/related/:id
  */

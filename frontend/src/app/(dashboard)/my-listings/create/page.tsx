@@ -1,70 +1,22 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import { Loader2, AlertCircle, RefreshCw } from "lucide-react";
-import { useListingStore } from "@/store/useListingStore";
+import { useListingLimitCheck } from "@/hooks/useListingLimitCheck";
 import ListingOptionSelector from "@/components/listing/personal/create/ListingOptionSelector";
 import ListingLimitReached from "@/components/listing/personal/create/ListingLimitReached";
-
-const MAX_LISTING_LIMIT = 3;
 
 export default function CreateListingPage() {
   const [resetKey, setResetKey] = useState(0);
 
   const {
-    myListings,
-    myListingsPagination,
-    loadingMyListings,
-    myListingsError,
-    fetchMyListings,
-  } = useListingStore();
-
-  const [isCheckingLimit, setIsCheckingLimit] = useState(() => myListingsPagination === null);
-
-  const loadListingStatus = useCallback(async () => {
-    try {
-      await fetchMyListings({ page: 1, limit: 10 });
-    } catch {
-      // Error handled in store myListingsError
-    } finally {
-      setIsCheckingLimit(false);
-    }
-  }, [fetchMyListings]);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const runInitialCheck = async () => {
-      if (useListingStore.getState().myListingsPagination === null) {
-        try {
-          await fetchMyListings({ page: 1, limit: 10 });
-        } catch {
-          // Error captured in store
-        } finally {
-          if (isMounted) {
-            setIsCheckingLimit(false);
-          }
-        }
-      } else {
-        if (isMounted) {
-          setIsCheckingLimit(false);
-        }
-      }
-    };
-
-    runInitialCheck();
-
-    const handleFocus = () => {
-      fetchMyListings({ page: 1, limit: 10 });
-    };
-
-    window.addEventListener("focus", handleFocus);
-
-    return () => {
-      isMounted = false;
-      window.removeEventListener("focus", handleFocus);
-    };
-  }, [fetchMyListings]);
+    totalListings,
+    maxLimit,
+    hasReachedLimit,
+    isCheckingLimit,
+    limitError,
+    retryCheck,
+  } = useListingLimitCheck(true);
 
   useEffect(() => {
     const handleReset = () => {
@@ -76,10 +28,7 @@ export default function CreateListingPage() {
     return () => window.removeEventListener("reset-add-listing-form", handleReset);
   }, []);
 
-  const totalListings = myListingsPagination?.total ?? myListings.length;
-  const hasReachedLimit = totalListings >= MAX_LISTING_LIMIT;
-
-  // 1. Loading State: Only block the screen during initial limit verification on mount
+  // 1. Loading State: Block rendering options until initial limit check completes
   if (isCheckingLimit) {
     return (
       <main className="w-full min-h-screen pt-8 sm:pt-20">
@@ -101,7 +50,7 @@ export default function CreateListingPage() {
   }
 
   // 2. Error State: If the count check failed on the selection screen, show error with retry option
-  if (myListingsError && !loadingMyListings && totalListings === 0) {
+  if (limitError) {
     return (
       <main className="w-full min-h-screen pt-8 sm:pt-20">
         <section className="w-full py-20 px-4 sm:px-6 lg:px-16 overflow-hidden">
@@ -113,18 +62,12 @@ export default function CreateListingPage() {
               <h2 className="text-xl sm:text-2xl font-bold text-gray-900 font-roboto-serif">
                 Unable to Verify Listing Limit
               </h2>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                {myListingsError ||
-                  "Failed to retrieve your current listing count. Please check your network connection and try again."}
-              </p>
+              <p className="text-sm text-gray-600 leading-relaxed">{limitError}</p>
             </div>
             <div className="flex items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  setIsCheckingLimit(true);
-                  loadListingStatus();
-                }}
+                onClick={retryCheck}
                 className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#0066F9] hover:bg-blue-700 text-white rounded-full font-medium text-sm transition-all cursor-pointer shadow-sm"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -141,15 +84,12 @@ export default function CreateListingPage() {
   if (hasReachedLimit) {
     return (
       <main className="w-full min-h-screen pt-8 sm:pt-20" key={resetKey}>
-        <ListingLimitReached
-          totalCount={totalListings}
-          maxLimit={MAX_LISTING_LIMIT}
-        />
+        <ListingLimitReached totalCount={totalListings} maxLimit={maxLimit} />
       </main>
     );
   }
 
-  // 4. Normal Selection State (fewer than 3 listings): Display options
+  // 4. Normal Selection State (fewer than maxLimit listings): Display options
   return (
     <main className="w-full min-h-screen pt-8 sm:pt-20" key={resetKey}>
       <ListingOptionSelector />

@@ -14,6 +14,52 @@ import { getMediaUrl } from "@/lib/api";
 const FALLBACK_BLOG_IMAGE =
   "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=1200";
 
+function normalizeBlogHtml(html: string): string {
+  if (!html) return "";
+  if (typeof window === "undefined") return html;
+
+  const fragment = DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true });
+  const container = document.createElement("div");
+  container.appendChild(fragment);
+
+  // Strip conflicting pasted inline word-break / hyphens rules while preserving rich formatting
+  container.querySelectorAll<HTMLElement>("[style]").forEach((el) => {
+    el.style.removeProperty("word-break");
+    el.style.removeProperty("overflow-wrap");
+    el.style.removeProperty("word-wrap");
+    el.style.removeProperty("hyphens");
+    el.style.removeProperty("-webkit-hyphens");
+    if (!el.getAttribute("style")?.trim()) {
+      el.removeAttribute("style");
+    }
+  });
+
+  // Replace non-breaking spaces (&nbsp;) emitted by rich text editors so normal words wrap at spaces
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  let node: Node | null = walker.nextNode();
+  while (node) {
+    const parentEl = node.parentElement;
+    const isCodeBlock = parentEl?.closest("pre, code");
+    const val = node.nodeValue;
+
+    if (!isCodeBlock && val && val.includes("\u00A0")) {
+      const isEmptySpacerBlock =
+        parentEl &&
+        parentEl.childNodes.length === 1 &&
+        /^(P|DIV|LI|BLOCKQUOTE|H[1-6])$/.test(parentEl.tagName) &&
+        val.replace(/\u00A0/g, "").trim().length === 0;
+
+      if (!isEmptySpacerBlock) {
+        node.nodeValue = val.replace(/\u00A0+/g, " ");
+      }
+    }
+
+    node = walker.nextNode();
+  }
+
+  return container.innerHTML;
+}
+
 export interface BlogDetailsProps {
   slug?: string;
 }
@@ -36,16 +82,14 @@ export default function BlogDetails({ slug: propSlug }: BlogDetailsProps = {}) {
     }
   }, [slug, fetchPublicBlogBySlug]);
 
-  const sanitizedHtml = useMemo(() => {
-    if (!currentBlog?.content) return "";
-    if (typeof window !== "undefined") {
-      return DOMPurify.sanitize(currentBlog.content);
-    }
-    return currentBlog.content;
-  }, [currentBlog?.content]);
+  const rawContent = currentBlog?.content || "";
 
-  // Loading skeleton state
-  if (loadingCurrentBlog) {
+  const sanitizedHtml = useMemo(() => {
+    return normalizeBlogHtml(rawContent);
+  }, [rawContent]);
+
+  // Loading skeleton state (also while initial fetch hasn't populated currentBlog yet)
+  if (loadingCurrentBlog || (!currentBlog && !errorCurrentBlog)) {
     return (
       <section className="w-full py-16 md:py-20 px-4 sm:px-6 lg:px-16 overflow-hidden">
         <div className="w-full max-w-8xl 3xl:max-w-[1450px] mx-auto space-y-6 sm:space-y-10 md:space-y-12 animate-pulse">
@@ -106,18 +150,10 @@ export default function BlogDetails({ slug: propSlug }: BlogDetailsProps = {}) {
           </ViewReveal>
 
           {/* Content */}
-          <ViewReveal duration={800}>
-            {/* <div className="w-full space-y-4 sm:space-y-6 md:space-y-8">
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl font-regular text-gray-700 leading-snug tracking-tight">
-              {blog.content}
-            </p>
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl font-regular text-gray-700 leading-snug tracking-tight">
-              {blog.content}
-            </p>
-          </div> */}
+          <ViewReveal duration={800} threshold={0.01}>
             <div
-              className="w-full min-w-0 max-w-full overflow-hidden text-sm sm:text-base md:text-lg lg:text-xl font-regular text-gray-700 leading-relaxed tracking-normal break-words [&_*]:max-w-full [&_p]:mb-4 [&_h1]:text-2xl [&_h1]:sm:text-3xl [&_h1]:font-bold [&_h1]:text-gray-900 [&_h2]:text-xl [&_h2]:sm:text-2xl [&_h2]:font-semibold [&_h2]:text-gray-900 [&_h3]:text-lg [&_h3]:sm:text-xl [&_h3]:font-semibold [&_h3]:text-gray-900 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_blockquote]:border-l-4 [&_blockquote]:border-[#0066FF] [&_blockquote]:pl-4 [&_blockquote]:italic [&_a]:text-[#0066FF] [&_a]:underline [&_img]:h-auto [&_img]:rounded-2xl [&_img]:my-4 [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
-              style={{ overflowWrap: "break-word", wordBreak: "normal" }}
+              className="blog-rich-content w-full min-w-0 max-w-full overflow-hidden text-sm sm:text-base md:text-lg lg:text-xl font-regular text-gray-700 leading-relaxed tracking-normal break-words [&_*]:max-w-full [&_p]:mb-4 [&_h1]:text-2xl [&_h1]:sm:text-3xl [&_h1]:font-bold [&_h1]:text-gray-900 [&_h2]:text-xl [&_h2]:sm:text-2xl [&_h2]:font-semibold [&_h2]:text-gray-900 [&_h3]:text-lg [&_h3]:sm:text-xl [&_h3]:font-semibold [&_h3]:text-gray-900 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_blockquote]:border-l-4 [&_blockquote]:border-[#0066FF] [&_blockquote]:pl-4 [&_blockquote]:italic [&_a]:text-[#0066FF] [&_a]:underline [&_img]:h-auto [&_img]:rounded-2xl [&_img]:my-4 [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+              style={{ overflowWrap: "break-word", wordBreak: "normal", hyphens: "none" }}
               dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
             />
 

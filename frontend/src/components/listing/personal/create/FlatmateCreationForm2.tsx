@@ -77,6 +77,7 @@ export default function FlatmateCreationForm2({
   // Form Fields State (Post Type: 'partner')
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const postedBy = user?.userType || "flatmate";
   const [rent, setRent] = useState("");
   const [availableFrom, setAvailableFrom] = useState("");
   const [furnishing, setFurnishing] = useState<"fully_furnished" | "semi_furnished" | "unfurnished">("semi_furnished");
@@ -198,28 +199,22 @@ export default function FlatmateCreationForm2({
 
   // Toggle Preference Selection
   const togglePreference = (prefId: string) => {
-    setSelectedPreferences((prev) => {
-      const next = prev.includes(prefId)
+    clearFieldError("preferences");
+    setSelectedPreferences((prev) =>
+      prev.includes(prefId)
         ? prev.filter((id) => id !== prefId)
-        : [...prev, prefId];
-      if (next.length >= 3) {
-        clearFieldError("preferences");
-      }
-      return next;
-    });
+        : [...prev, prefId]
+    );
   };
 
   // Toggle Amenity Selection
   const toggleAmenity = (amenityId: string) => {
-    setSelectedAmenities((prev) => {
-      const next = prev.includes(amenityId)
+    clearFieldError("amenities");
+    setSelectedAmenities((prev) =>
+      prev.includes(amenityId)
         ? prev.filter((id) => id !== amenityId)
-        : [...prev, amenityId];
-      if (next.length >= 3) {
-        clearFieldError("amenities");
-      }
-      return next;
-    });
+        : [...prev, amenityId]
+    );
   };
 
   const renderPreferenceImage = (pref: UserPreferenceItem) => {
@@ -351,14 +346,6 @@ export default function FlatmateCreationForm2({
       }
     }
 
-    if (selectedPreferences.length < 3) {
-      errors.preferences = "Please select at least 3 lifestyle preferences.";
-    }
-
-    if (selectedAmenities.length < 3) {
-      errors.amenities = "Please select at least 3 property amenities.";
-    }
-
     if (photoItems.length === 0) {
       errors.photos = "Please upload at least one property photo.";
     }
@@ -424,7 +411,7 @@ export default function FlatmateCreationForm2({
         title: title.trim(),
         description: description.trim() || undefined,
         postType: "partner",
-        postedBy: "flatmate",
+        postedBy,
         location: locationId,
         rent: Number(rent),
         budget: Number(rent),
@@ -983,7 +970,7 @@ export default function FlatmateCreationForm2({
               {/* Lifestyle Preferences Grid */}
               <div className="space-y-3">
                 <label className="block text-sm sm:text-base font-regular text-black">
-                  Lifestyle Preferences ({selectedPreferences.length} /3 minimum selected) <span className="text-red-500">*</span>
+                  Lifestyle Preferences ({selectedPreferences.length} selected)
                 </label>
 
                 {loadingPreferences ? (
@@ -1045,7 +1032,7 @@ export default function FlatmateCreationForm2({
               {/* Property Amenities Grid */}
               <div className="space-y-3">
                 <label className="block text-sm sm:text-base font-regular text-black">
-                  Amenities ({selectedAmenities.length} /3 minimum selected) <span className="text-red-500">*</span>
+                  Amenities ({selectedAmenities.length} selected)
                 </label>
 
                 {loadingAmenities ? (

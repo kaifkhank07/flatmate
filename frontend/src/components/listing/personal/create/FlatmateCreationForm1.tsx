@@ -77,7 +77,7 @@ export default function FlatmateCreationForm1({
   // Form Fields State (Post Type: 'property')
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [postedBy, setPostedBy] = useState<"owner" | "flatmate">("flatmate");
+  const postedBy = user?.userType || "flatmate";
   const [rent, setRent] = useState("");
   const [availableFrom, setAvailableFrom] = useState("");
   const [furnishing, setFurnishing] = useState<"fully_furnished" | "semi_furnished" | "unfurnished">("semi_furnished");
@@ -193,15 +193,12 @@ export default function FlatmateCreationForm1({
 
   // Toggle Preference Selection
   const togglePreference = (prefId: string) => {
-    setSelectedPreferences((prev) => {
-      const next = prev.includes(prefId)
+    clearFieldError("preferences");
+    setSelectedPreferences((prev) =>
+      prev.includes(prefId)
         ? prev.filter((id) => id !== prefId)
-        : [...prev, prefId];
-      if (next.length >= 3) {
-        clearFieldError("preferences");
-      }
-      return next;
-    });
+        : [...prev, prefId]
+    );
   };
 
   // Toggle Amenity Selection
@@ -337,10 +334,6 @@ export default function FlatmateCreationForm1({
       }
     }
 
-    if (selectedPreferences.length < 3) {
-      errors.preferences = "Please select at least 3 lifestyle preferences.";
-    }
-
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       const firstErrorMessage = Object.values(errors)[0];
@@ -416,7 +409,7 @@ export default function FlatmateCreationForm1({
         title: title.trim(),
         description: description.trim() || undefined,
         postType: "property",
-        postedBy: postedBy || "flatmate",
+        postedBy,
         location: locationId,
         rent: Number(rent),
         budget: Number(rent),
@@ -872,7 +865,7 @@ export default function FlatmateCreationForm1({
               {/* Lifestyle Preferences Grid */}
               <div className="space-y-3">
                 <label className="block text-sm sm:text-base font-regular text-black">
-                  Lifestyle Preferences ({selectedPreferences.length} /3 minimum selected) <span className="text-red-500">*</span>
+                  Lifestyle Preferences ({selectedPreferences.length} selected)
                 </label>
 
                 {loadingPreferences ? (

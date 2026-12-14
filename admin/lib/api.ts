@@ -1050,7 +1050,7 @@ export interface PropertyDetails {
 }
 
 export type PropertyPostedBy = "owner" | "flatmate" | "agent" | "tenant";
-export type FlatmatePostedBy = "owner" | "flatmate";
+export type FlatmatePostedBy = "owner" | "flatmate" | "agent" | "tenant";
 export type FlatmatePropertyType = "room" | "flat" | "pg" | "shared_apartment";
 
 export type LegacyPropertyType = "flat" | "room" | "pg" | "shared_apartment" | "entire_property";

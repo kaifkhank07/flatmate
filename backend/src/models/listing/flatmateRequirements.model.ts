@@ -15,6 +15,8 @@ export type PartnerType =
   | 'roommate'
   | 'flatmate';
 
+export type FlatmatePostedBy = 'owner' | 'flatmate' | 'agent' | 'tenant';
+
 export type FacingDirection =
   | 'east'
   | 'west'
@@ -102,6 +104,7 @@ export interface IFlatmateRequirement extends Document {
   furnishing: FurnishingType;
   parking: boolean;
   brokerage: boolean;
+  postedBy?: FlatmatePostedBy;
 
   availableFrom: Date;
   genderPreference: GenderPreference;
@@ -227,6 +230,12 @@ const flatmateRequirementSchema = new Schema<IFlatmateRequirement>(
     brokerage: {
       type: Boolean,
       default: false,
+    },
+
+    postedBy: {
+      type: String,
+      enum: ['owner', 'flatmate', 'agent', 'tenant'],
+      default: 'flatmate',
     },
 
     availableFrom: {
@@ -368,6 +377,7 @@ flatmateRequirementSchema.index({ rent: 1 });
 flatmateRequirementSchema.index({ availableFrom: 1 });
 flatmateRequirementSchema.index({ occupancyPreference: 1 });
 flatmateRequirementSchema.index({ brokerage: 1 });
+flatmateRequirementSchema.index({ postedBy: 1 });
 flatmateRequirementSchema.index({ 'propertyDetails.bedrooms': 1 });
 
 export const FlatmateRequirement = model<IFlatmateRequirement>(

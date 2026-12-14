@@ -18,6 +18,7 @@ import {
   AutocompleteSuggestion,
   SavePlacePayload,
   ListingStatus,
+  FlatmatePostedBy,
 } from "@/lib/api";
 import { searchFrontendGooglePlaces, getFrontendPlaceDetails } from "@/lib/googlePlaces";
 import Icon from "@/components/icons";
@@ -32,10 +33,12 @@ import {
   validateFlatmateForm,
   resolveAndUploadFlatmateImages,
   buildFlatmateRequirementPayload,
+  normalizeFlatmatePostedBy,
 } from "./flatmateFormHelpers";
 
 interface FormDataState {
   userId: string;
+  postedBy: FlatmatePostedBy;
   title: string;
   description: string;
   postType: "property" | "partner";
@@ -74,6 +77,7 @@ interface FormDataState {
 
 const DEFAULT_FORM: FormDataState = {
   userId: "",
+  postedBy: "flatmate",
   title: "",
   description: "",
   postType: "property",
@@ -424,6 +428,7 @@ export default function CreateFlatmateRequirementPage({
       const payload = buildFlatmateRequirementPayload({
         userId: formData.userId,
         selectedUserType,
+        postedBy: formData.postedBy,
         title: formData.title,
         description: formData.description,
         postType: formData.postType,
@@ -511,7 +516,7 @@ export default function CreateFlatmateRequirementPage({
                 1. Owner Identification & Requirement Type
               </h4>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-start">
                 {/* Search User */}
                 <div className="relative sm:col-span-2" ref={userDropdownRef}>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
@@ -524,7 +529,7 @@ export default function CreateFlatmateRequirementPage({
                     value={userSearchTerm}
                     onChange={(e) => {
                       setUserSearchTerm(e.target.value);
-                      setFormData((prev) => ({ ...prev, userId: "" }));
+                      setFormData((prev) => ({ ...prev, userId: "", postedBy: "flatmate" }));
                       setSelectedUserType("");
                       setIsUserDropdownOpen(true);
                     }}
@@ -543,11 +548,12 @@ export default function CreateFlatmateRequirementPage({
                             key={user._id}
                             className="px-3.5 py-2.5 hover:bg-amber-50 cursor-pointer flex items-center justify-between transition-colors gap-2"
                             onClick={() => {
-                              const nextUserType = (user.userType || "").toLowerCase();
+                              const nextUserType = normalizeFlatmatePostedBy(user.userType);
                               setSelectedUserType(nextUserType);
                               setFormData((prev) => ({
                                 ...prev,
                                 userId: user._id,
+                                postedBy: nextUserType,
                                 brokerage: nextUserType === "owner" ? false : prev.brokerage,
                               }));
                               setUserSearchTerm(
@@ -584,6 +590,23 @@ export default function CreateFlatmateRequirementPage({
                       })}
                     </div>
                   )}
+                </div>
+
+                {/* Posted By (Auto) */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Posted By (Auto)
+                  </label>
+                  <select
+                    className="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-700 font-medium cursor-not-allowed"
+                    value={formData.postedBy}
+                    disabled
+                  >
+                    <option value="owner">Owner</option>
+                    <option value="flatmate">Flatmate</option>
+                    <option value="agent">Agent</option>
+                    <option value="tenant">Tenant</option>
+                  </select>
                 </div>
 
                 {/* Post Type Selector */}
@@ -1180,8 +1203,7 @@ export default function CreateFlatmateRequirementPage({
               <div className="space-y-3 pt-2 border-t border-slate-100">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                    Lifestyle Preferences ({formData.userPreferences.length} / 3 minimum selected){" "}
-                    <span className="text-rose-500">*</span>
+                    Lifestyle Preferences ({formData.userPreferences.length} selected)
                   </label>
                 </div>
 
@@ -1197,8 +1219,7 @@ export default function CreateFlatmateRequirementPage({
                 <div className="space-y-3 pt-2 border-t border-slate-100">
                   <div className="flex items-center justify-between">
                     <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                      Amenities ({formData.amenities.length} / 3 minimum selected){" "}
-                      <span className="text-rose-500">*</span>
+                      Amenities ({formData.amenities.length} selected)
                     </label>
                   </div>
 

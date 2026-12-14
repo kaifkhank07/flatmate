@@ -103,6 +103,7 @@ export default function FlatmateEditForm2({
   // Form Fields State (Post Type: 'partner')
   const [title, setTitle] = useState(initialData?.title || "");
   const [description, setDescription] = useState(initialData?.description || "");
+  const postedBy = initialData?.postedBy || user?.userType || "flatmate";
   const [rent, setRent] = useState(
     initialData?.rent ? String(initialData.rent) : initialData?.budget ? String(initialData.budget) : ""
   );
@@ -403,14 +404,6 @@ export default function FlatmateEditForm2({
       }
     }
 
-    if (selectedPreferences.length < 3) {
-      errors.preferences = "Please select at least 3 lifestyle preferences.";
-    }
-
-    if (selectedAmenities.length < 3) {
-      errors.amenities = "Please select at least 3 amenities.";
-    }
-
     if (photoItems.length === 0) {
       errors.photos = "Please upload at least 1 photo of the room/property.";
     }
@@ -467,7 +460,7 @@ export default function FlatmateEditForm2({
         description: description.trim() || undefined,
         postType: "partner",
         partnerType: initialData?.partnerType || "flatmate",
-        postedBy: initialData?.postedBy || "flatmate",
+        postedBy,
         location: locationId,
         rent: Number(rent),
         budget: Number(rent),
@@ -1077,7 +1070,7 @@ export default function FlatmateEditForm2({
               {/* Lifestyle Preferences Grid */}
               <div className="space-y-3">
                 <label className="block text-sm sm:text-base font-regular text-black">
-                  Lifestyle Preferences ({selectedPreferences.length} /3 minimum selected) <span className="text-red-500">*</span>
+                  Lifestyle Preferences ({selectedPreferences.length} selected)
                 </label>
 
                 {loadingPreferences ? (
@@ -1139,7 +1132,7 @@ export default function FlatmateEditForm2({
               {/* Property Amenities Grid */}
               <div className="space-y-3">
                 <label className="block text-sm sm:text-base font-regular text-black">
-                  Amenities ({selectedAmenities.length} /3 minimum selected) <span className="text-red-500">*</span>
+                  Amenities ({selectedAmenities.length} selected)
                 </label>
 
                 {loadingAmenities ? (

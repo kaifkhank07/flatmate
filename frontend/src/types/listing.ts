@@ -46,7 +46,7 @@ export interface PropertyDetails {
 }
 
 export type PropertyPostedBy = 'owner' | 'flatmate' | 'agent' | 'tenant';
-export type FlatmatePostedBy = 'owner' | 'flatmate';
+export type FlatmatePostedBy = 'owner' | 'flatmate' | 'agent' | 'tenant';
 
 export type ListingType =
   | 'flat'

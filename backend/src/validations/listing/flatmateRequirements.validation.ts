@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Types } from 'mongoose';
-import { propertyDetailsSchema } from './property.validation';
+import { propertyDetailsSchema, postedBySchema } from './property.validation';
 import { validateDescriptionContact, getDescriptionPlainTextLength } from '../../utils/contactFilter';
 
 const objectIdString = z
@@ -71,6 +71,7 @@ export const createFlatmateRequirementSchema = z.object({
         .default('semi_furnished'),
       parking: z.boolean().optional().default(false),
       brokerage: z.boolean().optional().default(false),
+      postedBy: postedBySchema,
       availableFrom: z.string().or(z.date()).refine(
         (val) => !isNaN(Date.parse(val.toString())),
         { message: 'Invalid availableFrom date' }
@@ -189,6 +190,7 @@ export const updateFlatmateRequirementSchema = z.object({
         .optional(),
       parking: z.boolean().optional(),
       brokerage: z.boolean().optional(),
+      postedBy: postedBySchema,
       availableFrom: z.string().or(z.date()).optional(),
       genderPreference: z.enum(['male', 'female', 'other', 'any']).optional(),
       occupancyPreference: z
@@ -259,6 +261,7 @@ export const getPublicFlatmateRequirementsSchema = z.object({
     postType: z.enum(['property', 'partner']).optional(),
     propertyType: z.enum(['room', 'flat', 'pg', 'shared_apartment']).optional(),
     partnerType: z.enum(['roommate', 'flatmate']).optional(),
+    postedBy: z.enum(['owner', 'flatmate', 'agent', 'tenant', 'all']).optional(),
     location: objectIdString.optional(),
     occupationPreference: z
       .enum([
@@ -297,6 +300,7 @@ export const getMyFlatmateRequirementsSchema = z.object({
     postType: z.enum(['property', 'partner']).optional(),
     propertyType: z.enum(['room', 'flat', 'pg', 'shared_apartment']).optional(),
     partnerType: z.enum(['roommate', 'flatmate']).optional(),
+    postedBy: z.enum(['owner', 'flatmate', 'agent', 'tenant', 'all']).optional(),
     bhk: z.enum(['1_rk', '1_bhk', '2_bhk', '3_bhk', '4_bhk', '5_bhk', '5_plus_bhk', 'all']).optional(),
     bedrooms: z.enum(['1_rk', '1_bhk', '2_bhk', '3_bhk', '4_bhk', '5_bhk', '5_plus_bhk', 'all']).optional(),
     page: z.string().or(z.number()).optional(),

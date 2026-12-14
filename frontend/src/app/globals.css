@@ -132,3 +132,18 @@ html.lenis body {
 .lenis.lenis-smooth iframe {
   pointer-events: none;
 }
+
+/* Blog rich-text wrapping: keep words intact and wrap only unbreakable strings */
+.blog-rich-content,
+.blog-rich-content * {
+  word-break: normal;
+  overflow-wrap: break-word;
+  -webkit-hyphens: none;
+  hyphens: none;
+}
+
+.blog-rich-content pre,
+.blog-rich-content code {
+  word-break: normal;
+  overflow-wrap: break-word;
+}

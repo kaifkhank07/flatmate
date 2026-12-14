@@ -45,22 +45,42 @@ export default function ViewReveal({
     const el = wrapperRef.current;
     if (!el) return;
 
-    // Reset animation whenever pathname changes
-    setIsVisible(false);
+    const clampedThreshold = Math.min(1, Math.max(0, threshold));
+    const thresholds = Array.from(new Set([0, 0.01, 0.05, clampedThreshold])).sort(
+      (a, b) => a - b
+    );
+
+    const shouldReveal = (
+      intersectionRatio: number,
+      visibleHeight: number,
+      totalHeight: number
+    ) => {
+      // Tall containers (e.g. long blog articles) may exceed viewport height and never reach 0.15 ratio
+      if (totalHeight > window.innerHeight * 0.75) {
+        return visibleHeight > 0 || intersectionRatio > 0;
+      }
+      return intersectionRatio >= clampedThreshold || visibleHeight >= 40;
+    };
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        const visibleHeight = entry.intersectionRect?.height ?? 0;
+        const totalHeight = entry.boundingClientRect?.height ?? 0;
+
+        if (
+          entry.isIntersecting &&
+          shouldReveal(entry.intersectionRatio, visibleHeight, totalHeight)
+        ) {
           setIsVisible(true);
 
           if (!replayOnScroll) {
             observer.disconnect();
           }
-        } else if (replayOnScroll) {
+        } else if (!entry.isIntersecting && replayOnScroll) {
           setIsVisible(false);
         }
       },
-      { threshold }
+      { threshold: thresholds }
     );
 
     observer.observe(el);
