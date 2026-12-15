@@ -3,36 +3,69 @@
 import React, { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import SectionHeading from "../utils/SectionHeading";
 import ArrowLink from "../utils/ArrowLink";
 import { useCityStore } from "@/store/useCityStore";
 import { CityItem } from "@/types/city";
 
-function CityCard({ item }: { item: CityItem }) {
+function CityCard({ item, isClone = false }: { item: CityItem; isClone?: boolean }) {
+  const router = useRouter();
+  const cityHref = item.slug
+    ? `/city/${item.slug}`
+    : `/listing?location=${encodeURIComponent(item.name)}`;
 
-  return (
-    <Link
-      href={`/listing?location=${encodeURIComponent(item.name)}`}
-      className="group hover:-translate-y-1 transition-all duration-300 overflow-hidden shrink-0 w-[220px] sm:w-[260px] md:w-[280px]"
-    >
+  const innerContent = (
+    <>
       <div className="w-full h-64 sm:h-72 relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-md">
         <Image
           src={item.image?.url || "/assets/Images/cities/mumbai.png"}
-          alt={item.name}
+          alt={`Rooms and flatmates in ${item.name}`}
           fill
           className="object-cover transition-transform duration-500 group-hover:scale-105"
-          sizes="(max-width: 768px) 100vw, 280px"
+          sizes="(max-width: 768px) 220px, 280px"
         />
       </div>
 
-      <h3 className="mt-3 text-center font-roboto-serif text-black text-base sm:text-lg font-regular tracking-tight">
-        {item.name}
-      </h3>
+      {isClone ? (
+        <p className="mt-3 text-center font-roboto-serif text-black text-base sm:text-lg font-regular tracking-tight">
+          {item.name}
+        </p>
+      ) : (
+        <h3 className="mt-3 text-center font-roboto-serif text-black text-base sm:text-lg font-regular tracking-tight">
+          {item.name}
+        </h3>
+      )}
+    </>
+  );
+
+  if (isClone) {
+    return (
+      <div
+        aria-hidden="true"
+        onClick={() => router.push(cityHref)}
+        className="group hover:-translate-y-1 transition-all duration-300 overflow-hidden shrink-0 w-[220px] sm:w-[260px] md:w-[280px] cursor-pointer"
+      >
+        {innerContent}
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      href={cityHref}
+      className="group hover:-translate-y-1 transition-all duration-300 overflow-hidden shrink-0 w-[220px] sm:w-[260px] md:w-[280px]"
+    >
+      {innerContent}
     </Link>
   );
 }
 
-export default function ExploreCities() {
+interface ExploreCitiesProps {
+  initialCities?: CityItem[] | null;
+}
+
+export default function ExploreCities({ initialCities }: ExploreCitiesProps) {
   const {
     popularCities,
     loadingPopularCities,
@@ -40,12 +73,25 @@ export default function ExploreCities() {
     fetchPopularCities,
   } = useCityStore();
 
-  useEffect(() => {
-    fetchPopularCities();
-  }, [fetchPopularCities]);
+  const hasInitialData = Array.isArray(initialCities);
 
-  const trackCities = popularCities.length
-    ? [...popularCities, ...popularCities]
+  useEffect(() => {
+    if (hasInitialData) {
+      useCityStore.setState({
+        popularCities: initialCities,
+        loadingPopularCities: false,
+        errorPopularCities: null,
+      });
+      return;
+    }
+    fetchPopularCities();
+  }, [fetchPopularCities, hasInitialData, initialCities]);
+
+  const effectivePopularCities =
+    popularCities.length > 0 ? popularCities : initialCities ?? [];
+
+  const trackCities = effectivePopularCities.length
+    ? [...effectivePopularCities, ...effectivePopularCities]
     : [];
 
   return (
@@ -91,7 +137,7 @@ export default function ExploreCities() {
               Try Again
             </button>
           </div>
-        ) : popularCities.length > 0 ? (
+        ) : effectivePopularCities.length > 0 ? (
           <>
             {/* Left & Right Fade Overlays */}
             <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-16 sm:w-28 md:w-36 z-10 bg-gradient-to-r from-white/50 to-transparent" />
@@ -99,7 +145,11 @@ export default function ExploreCities() {
 
             <div className="animate-marquee-cities flex items-center gap-6 sm:gap-8 cursor-pointer">
               {trackCities.map((item, index) => (
-                <CityCard key={`${item._id || item.slug}-${index}`} item={item} />
+                <CityCard
+                  key={`${item._id || item.slug}-${index}`}
+                  item={item}
+                  isClone={index >= effectivePopularCities.length}
+                />
               ))}
             </div>
           </>

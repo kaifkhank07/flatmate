@@ -48,9 +48,9 @@ export default function LatestBlog({
           </span>
 
           {/* Category */}
-          <h4 className="text-base sm:text-lg md:text-xl font-medium text-accent tracking-wide">
+          <p className="text-base sm:text-lg md:text-xl font-medium text-accent tracking-wide">
             {category}
-          </h4>
+          </p>
 
           {/* Title */}
           <h2 className="text-lg sm:text-xl md:text-2xl font-regular text-black leading-snug tracking-tight">
@@ -70,6 +70,7 @@ export default function LatestBlog({
           {/* Read More Button */}
           <ArrowLink
             text="Read More"
+            ariaLabel={`Read full article: ${title}`}
             href={targetUrl}
             lineClassName="bg-white"
             showArrow={true}

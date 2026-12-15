@@ -29,12 +29,13 @@ function CityCard({ item }: { item: CityItem }) {
       href={item.communityLink || "#"}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label={`Join ${item.name} WhatsApp community`}
       className="group relative block w-full h-40 xs:h-44 sm:h-56 md:h-64 lg:h-72 rounded-2xl sm:rounded-3xl overflow-hidden shadow-md hover:-translate-y-1 transition-all duration-300"
     >
       {/* City Image */}
       <Image
         src={item.image?.url || "/assets/Images/cities/mumbai.png"}
-        alt={item.name}
+        alt={`${item.name} flatmate community`}
         fill
         className="object-cover transition-transform duration-500 group-hover:scale-105"
         sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 33vw, 20vw"
@@ -45,9 +46,9 @@ function CityCard({ item }: { item: CityItem }) {
 
       {/* Content */}
       <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 md:p-5 text-white">
-        <h3 className="font-roboto-serif text-base sm:text-lg md:text-xl tracking-tight">
+        <h2 className="font-roboto-serif text-base sm:text-lg md:text-xl tracking-tight">
           {item.name}
-        </h3>
+        </h2>
 
         {/* WhatsApp Join Link */}
         <div className="flex items-center justify-between gap-2 mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-white/30 text-xs sm:text-sm font-medium text-white group-hover:text-[#25D366] transition-colors">
@@ -63,14 +64,28 @@ function CityCard({ item }: { item: CityItem }) {
   );
 }
 
-export default function CityCommunityList() {
+interface CityCommunityListProps {
+  initialCities?: CityItem[] | null;
+}
+
+export default function CityCommunityList({ initialCities }: CityCommunityListProps) {
   const { cities, loadingCities, errorCities, fetchCities } = useCityStore();
+  const hasInitialData = Array.isArray(initialCities);
 
   useEffect(() => {
+    if (hasInitialData) {
+      useCityStore.setState({
+        cities: initialCities,
+        loadingCities: false,
+        errorCities: null,
+      });
+      return;
+    }
     fetchCities();
-  }, [fetchCities]);
+  }, [fetchCities, hasInitialData, initialCities]);
 
-  const communities = cities.filter((item) => item.communityLink);
+  const effectiveCities = cities.length > 0 ? cities : initialCities ?? [];
+  const communities = effectiveCities.filter((item) => item.communityLink);
 
   return (
     <section className="w-full py-12 sm:py-14 md:py-16 lg:py-20 px-4 sm:px-6 lg:px-16 overflow-hidden">
@@ -78,6 +93,7 @@ export default function CityCommunityList() {
         {/* Header Bar */}
         <ViewReveal duration={800}>
           <SectionHeading
+            as="h1"
             title="Explore Our Growing Community"
             description="Join city-wise WhatsApp communities to connect with flatmates faster."
             className="text-black max-w-3xl"

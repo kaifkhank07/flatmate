@@ -15,6 +15,7 @@ interface SectionHeadingProps {
   align?: "left" | "center";
   className?: string;
   animateTitle?: boolean;
+  as?: "h1" | "h2";
 }
 
 export default function SectionHeading({
@@ -24,6 +25,7 @@ export default function SectionHeading({
   align = "left",
   className = "text-black",
   animateTitle = false,
+  as = "h2",
 }: SectionHeadingProps) {
   const isCenter = align === "center";
   const pingRef = useRef<HTMLSpanElement>(null);
@@ -115,6 +117,8 @@ export default function SectionHeading({
     return () => ctx.revert();
   }, [animateTitle, title]);
 
+  const TitleTag = as;
+
   return (
     <div className={`w-full space-y-2 ${isCenter ? "text-center" : "text-left"} ${className}`}>
       {heading && (
@@ -127,12 +131,12 @@ export default function SectionHeading({
 
       <div className="space-y-4">
         {title && (
-          <h2
+          <TitleTag
             ref={titleRef}
             className={`font-roboto-serif font-medium tracking-tight leading-tight text-4xl md:text-5xl`}
           >
             {title}
-          </h2>
+          </TitleTag>
         )}
         {description && (
           <p className={`font-regular leading-relaxed max-w-2xl text-base md:text-xl ${isCenter ? "mx-auto text-center" : "text-left"}`}>

@@ -9,6 +9,8 @@ import {
   FurnishingType,
   DateFilterOption,
   OccupancyFilterOption,
+  PaginationInfo,
+  UnifiedListingItem,
   mapUnifiedListingToCard,
 } from "@/types/listing";
 import { useListingStore } from "@/store/useListingStore";
@@ -31,7 +33,21 @@ interface SelectedPlaceState {
   name: string;
 }
 
-export default function ListingManager() {
+interface ListingManagerProps {
+  initialListings?: UnifiedListingItem[] | null;
+  initialPagination?: PaginationInfo;
+  initialQueryKey?: string;
+  basePath?: string;
+  defaultLocation?: string;
+}
+
+export default function ListingManager({
+  initialListings,
+  initialPagination,
+  initialQueryKey,
+  basePath = "/listing",
+  defaultLocation,
+}: ListingManagerProps = {}) {
   const {
     listings,
     loading,
@@ -53,24 +69,47 @@ export default function ListingManager() {
     [searchParamsKey]
   );
 
-  const [selectedCategory, setSelectedCategory] = useState<ListingCategory>("All");
-  const [selectedGender, setSelectedGender] = useState<GenderFilter>("All");
-  const [selectedTenantPreference, setSelectedTenantPreference] = useState<string>("All");
-  const [selectedSort, setSelectedSort] = useState<ListingSortOption>("relevance");
-  const [selectedFurnishing, setSelectedFurnishing] = useState<FurnishingType>("all");
-  const [selectedPropertyType, setSelectedPropertyType] = useState<string>("all");
-  const [selectedBhk, setSelectedBhk] = useState<string>("all");
-  const [selectedDate, setSelectedDate] = useState<DateFilterOption>("flexible");
-  const [selectedOccupancy, setSelectedOccupancy] = useState<OccupancyFilterOption>("all");
-  const [minBudget, setMinBudget] = useState<number | undefined>(undefined);
-  const [maxBudget, setMaxBudget] = useState<number | undefined>(undefined);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<ListingCategory>(
+    parsedUrlFilters.category
+  );
+  const [selectedGender, setSelectedGender] = useState<GenderFilter>(
+    parsedUrlFilters.gender
+  );
+  const [selectedTenantPreference, setSelectedTenantPreference] = useState<string>(
+    parsedUrlFilters.tenantPreference
+  );
+  const [selectedSort, setSelectedSort] = useState<ListingSortOption>(
+    parsedUrlFilters.sortBy
+  );
+  const [selectedFurnishing, setSelectedFurnishing] = useState<FurnishingType>(
+    parsedUrlFilters.furnishing
+  );
+  const [selectedPropertyType, setSelectedPropertyType] = useState<string>(
+    parsedUrlFilters.propertyType
+  );
+  const [selectedBhk, setSelectedBhk] = useState<string>(parsedUrlFilters.bhk);
+  const [selectedDate, setSelectedDate] = useState<DateFilterOption>(
+    parsedUrlFilters.availableFrom
+  );
+  const [selectedOccupancy, setSelectedOccupancy] = useState<OccupancyFilterOption>(
+    parsedUrlFilters.occupancy
+  );
+  const [minBudget, setMinBudget] = useState<number | undefined>(
+    parsedUrlFilters.minBudget
+  );
+  const [maxBudget, setMaxBudget] = useState<number | undefined>(
+    parsedUrlFilters.maxBudget
+  );
+  const [searchQuery, setSearchQuery] = useState(
+    parsedUrlFilters.location || ""
+  );
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceState | null>(null);
 
   const selectedPlaceRef = useRef<SelectedPlaceState | null>(null);
-  const searchQueryRef = useRef("");
-  const prevUrlLocationRef = useRef<string | undefined>(undefined);
+  const searchQueryRef = useRef(parsedUrlFilters.location || "");
+  const prevUrlLocationRef = useRef<string | undefined>(parsedUrlFilters.location);
   const locationResolveReqIdRef = useRef(0);
+  const ssrConsumedRef = useRef(false);
 
   searchQueryRef.current = searchQuery;
 
@@ -112,10 +151,10 @@ export default function ListingManager() {
         ...patch,
       };
       const qs = buildListingQueryString(nextState);
-      const nextUrl = qs ? `/listing?${qs}` : "/listing";
+      const nextUrl = qs ? `${basePath}?${qs}` : basePath;
       router.replace(nextUrl, { scroll: false });
     },
-    [getCurrentUrlState, router]
+    [getCurrentUrlState, router, basePath]
   );
 
   // Sync URL query params -> local UI state + Zustand store filters
@@ -138,6 +177,30 @@ export default function ListingManager() {
     const prevUrlLocation = prevUrlLocationRef.current;
     prevUrlLocationRef.current = locationParam;
 
+    const matchesInitialSsr =
+      !ssrConsumedRef.current &&
+      Array.isArray(initialListings) &&
+      initialPagination !== undefined &&
+      searchParamsKey === (initialQueryKey ?? "");
+
+    if (matchesInitialSsr) {
+      ssrConsumedRef.current = true;
+      useListingStore.setState({
+        listings: initialListings,
+        pagination: initialPagination,
+        filters: {
+          ...buildStoreFiltersFromUrlState(parsedUrlFilters),
+          page: 1,
+          limit: 10,
+          q: locationParam || defaultLocation || undefined,
+        },
+        loading: false,
+        loadingMore: false,
+        error: null,
+      });
+      return;
+    }
+
     if (!searchParamsKey) {
       selectedPlaceRef.current = null;
       setSelectedPlace(null);
@@ -145,7 +208,19 @@ export default function ListingManager() {
         searchQueryRef.current = "";
         setSearchQuery("");
       }
-      resetFilters();
+      if (defaultLocation) {
+        setFilters({
+          ...buildStoreFiltersFromUrlState(parsedUrlFilters),
+          locationPlaceId: undefined,
+          latitude: undefined,
+          longitude: undefined,
+          searchLocationName: undefined,
+          q: defaultLocation,
+          page: 1,
+        });
+      } else {
+        resetFilters();
+      }
       return;
     }
 
@@ -164,7 +239,9 @@ export default function ListingManager() {
         latitude: undefined,
         longitude: undefined,
         searchLocationName: undefined,
-        q: prevUrlLocation ? undefined : searchQueryRef.current.trim() || undefined,
+        q: prevUrlLocation
+          ? defaultLocation || undefined
+          : searchQueryRef.current.trim() || defaultLocation || undefined,
       });
       return;
     }
@@ -241,7 +318,16 @@ export default function ListingManager() {
           q: locationParam,
         });
       });
-  }, [searchParamsKey, parsedUrlFilters, setFilters, resetFilters]);
+  }, [
+    searchParamsKey,
+    parsedUrlFilters,
+    setFilters,
+    resetFilters,
+    initialListings,
+    initialPagination,
+    initialQueryKey,
+    defaultLocation,
+  ]);
 
   // Debounced free-text search handler (active when typing manually without picking a Google Place)
   useEffect(() => {
@@ -256,6 +342,17 @@ export default function ListingManager() {
 
     return () => clearTimeout(timer);
   }, [searchQuery, selectedPlace, parsedUrlFilters.location, setFilters]);
+
+  const useInitialSsrFallback =
+    Array.isArray(initialListings) &&
+    searchParamsKey === (initialQueryKey ?? "") &&
+    listings.length === 0 &&
+    !loading &&
+    !error;
+
+  const displayListings = useInitialSsrFallback ? initialListings : listings;
+  const displayPagination =
+    useInitialSsrFallback && initialPagination ? initialPagination : pagination;
 
   const handleSelectPlace = (place: SelectedPlaceState | null) => {
     selectedPlaceRef.current = place;
@@ -332,7 +429,7 @@ export default function ListingManager() {
       if (parsedUrlFilters.location) {
         syncUrlParams({ location: undefined });
       } else {
-        setFilters({ q: undefined, page: 1 });
+        setFilters({ q: defaultLocation || undefined, page: 1 });
       }
     }
   };
@@ -343,7 +440,17 @@ export default function ListingManager() {
     setSelectedPlace(null);
     setSearchQuery("");
     if (searchParamsKey) {
-      router.replace("/listing", { scroll: false });
+      router.replace(basePath, { scroll: false });
+    } else if (defaultLocation) {
+      setFilters({
+        ...buildStoreFiltersFromUrlState(parsedUrlFilters),
+        locationPlaceId: undefined,
+        latitude: undefined,
+        longitude: undefined,
+        searchLocationName: undefined,
+        q: defaultLocation,
+        page: 1,
+      });
     } else {
       resetFilters();
     }
@@ -395,6 +502,9 @@ export default function ListingManager() {
         onSelectPlace={handleSelectPlace}
         onResetFilters={handleResetFilters}
         hasActiveFilters={hasActiveFilters}
+        searchPlaceholder={
+          defaultLocation ? `Search locality in ${defaultLocation}` : "Search location"
+        }
       />
 
       {/* Listing Cards Grid */}
@@ -421,24 +531,24 @@ export default function ListingManager() {
                   Try Again
                 </button>
               </div>
-            ) : listings.length > 0 ? (
+            ) : displayListings.length > 0 ? (
               <div className="space-y-8">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {listings.map((item) => {
+                  {displayListings.map((item) => {
                     const cardData = mapUnifiedListingToCard(item);
                     return <ListingCard key={item._id} item={cardData} />;
                   })}
                 </div>
 
                 {/* Load More Button */}
-                {pagination.hasNextPage && (
+                {displayPagination.hasNextPage && (
                   <div className="flex justify-center pt-6">
                     <button
                       type="button"
                       disabled={loadingMore}
                       onClick={() =>
                         fetchListings(
-                          { page: pagination.page + 1 },
+                          { page: displayPagination.page + 1 },
                           true
                         )
                       }

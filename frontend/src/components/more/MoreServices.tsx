@@ -80,7 +80,7 @@ const menuItems = [
     { label: "Profile", description: "View or edit your profile details.", icon: CircleUserRound, href: "/profile" },
     { label: "Notifications", description: "Manage your notifications.", icon: Bell, href: "/notifications" },
     // { label: "Download App", description: "Get FlatMate App for better user experience.", icon: CloudDownload, href: "/download-app" },
-    { label: "About Us", description: "Know who we are & what are we trying to do.", icon: Info, href: "/about-us" },
+    { label: "About Us", description: "Know who we are & what are we trying to do.", icon: Info, href: "/about" },
     // { label: "Contact Us", description: "We are always here for you.", icon: Mail, href: "/contact-us" },
     // { label: "Logout", description: "You can login anytime to your account.", icon: LogOut, href: "/logout" },
 ];

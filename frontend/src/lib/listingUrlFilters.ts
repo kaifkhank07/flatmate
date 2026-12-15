@@ -522,3 +522,20 @@ export function buildStoreFiltersFromUrlState(
     page: 1,
   };
 }
+
+/**
+ * Converts Next.js App Router searchParams record into a URLSearchParams instance.
+ */
+export function recordToURLSearchParams(
+  raw: Record<string, string | string[] | undefined>
+): URLSearchParams {
+  const params = new URLSearchParams();
+  Object.entries(raw).forEach(([key, value]) => {
+    if (typeof value === "string" && value.trim()) {
+      params.set(key, value);
+    } else if (Array.isArray(value) && value[0]) {
+      params.set(key, value[0]);
+    }
+  });
+  return params;
+}

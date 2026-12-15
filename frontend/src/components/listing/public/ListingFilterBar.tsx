@@ -79,6 +79,7 @@ interface ListingFilterBarProps {
 
   onResetFilters?: () => void;
   hasActiveFilters?: boolean;
+  searchPlaceholder?: string;
 }
 
 const BUDGET_SLIDER_MIN = 0;
@@ -358,6 +359,7 @@ export default function ListingFilterBar({
   onSelectPlace,
   onResetFilters,
   hasActiveFilters,
+  searchPlaceholder = "Search location",
 }: ListingFilterBarProps) {
   // Dropdown open states
   const [categoryOpen, setCategoryOpen] = useState(false);
@@ -1799,7 +1801,7 @@ export default function ListingFilterBar({
               onFocus={() => {
                 if (suggestions.length > 0) setShowPredictions(true);
               }}
-              placeholder="Search location"
+              placeholder={searchPlaceholder}
               className="w-full bg-transparent text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 outline-none font-medium"
             />
 

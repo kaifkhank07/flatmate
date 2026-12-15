@@ -96,13 +96,62 @@ const inter = localFont({
   variable: "--font-inter",
 });
 
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  SITE_URL,
+  resolveAbsoluteUrl,
+} from "@/lib/seo/metadata";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Flat and Flatmate",
+    default: "Flat and Flatmate | Find Rooms, Flats & Compatible Flatmates in India",
     template: "%s | Flat and Flatmate",
   },
-  description: "Flat and Flatmate - Find your perfect Flat and Flatmate.",
-  keywords: ["Flat and Flatmate", "Flat", "Flatmate", "India"],
+  description:
+    "Discover verified rooms, shared flats, entire rental properties, and compatible flatmates across major cities in India.",
+  keywords: [
+    "Flat and Flatmate",
+    "Flat",
+    "Flatmate",
+    "Roommate Finder India",
+    "Shared Apartments",
+    "Rental Flats India",
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  openGraph: {
+    title: "Flat and Flatmate | Find Rooms, Flats & Compatible Flatmates in India",
+    description:
+      "Discover verified rooms, shared flats, entire rental properties, and compatible flatmates across major cities in India.",
+    url: `${SITE_URL}/`,
+    siteName: SITE_NAME,
+    locale: "en_IN",
+    type: "website",
+    images: [
+      {
+        url: resolveAbsoluteUrl(DEFAULT_OG_IMAGE),
+        alt: "Flat and Flatmate",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Flat and Flatmate | Find Rooms, Flats & Compatible Flatmates in India",
+    description:
+      "Discover verified rooms, shared flats, entire rental properties, and compatible flatmates across major cities in India.",
+    images: [resolveAbsoluteUrl(DEFAULT_OG_IMAGE)],
+  },
   icons: {
     icon: "/assets/Images/favicon.png",
   },

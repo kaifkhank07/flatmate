@@ -4,7 +4,11 @@ import React, { useEffect } from "react";
 import { useParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useListingStore } from "@/store/useListingStore";
-import { PropertyListingItem, FlatmateRequirementItem } from "@/types/listing";
+import {
+  PropertyListingItem,
+  FlatmateRequirementItem,
+  UnifiedListingItem,
+} from "@/types/listing";
 import PropertyDetails from "./details/PropertyDetails";
 import FlatmateRequirementPropertyDetails from "./details/FlatmateRequirementPropertyDetails";
 import FlatmateRequirementPartnerDetails from "./details/FlatmateRequirementPartnerDetails";
@@ -13,9 +17,16 @@ import RelatedListings from "./RelatedListings";
 interface ListingDetailsProps {
   slug?: string;
   listingData?: any;
+  initialListing?: UnifiedListingItem | null;
+  initialRelatedListings?: UnifiedListingItem[];
 }
 
-export default function ListingDetails({ slug: propSlug, listingData }: ListingDetailsProps) {
+export default function ListingDetails({
+  slug: propSlug,
+  listingData,
+  initialListing,
+  initialRelatedListings,
+}: ListingDetailsProps) {
   const params = useParams();
   const activeSlug = propSlug || (params?.slug as string);
 
@@ -27,11 +38,24 @@ export default function ListingDetails({ slug: propSlug, listingData }: ListingD
     fetchListingOptions,
   } = useListingStore();
 
+  const matchesInitial = Boolean(
+    initialListing &&
+      activeSlug &&
+      (initialListing.slug === activeSlug || initialListing._id === activeSlug)
+  );
+
   useEffect(() => {
-    if (activeSlug) {
-      fetchListingBySlug(activeSlug);
+    if (!activeSlug) return;
+    if (matchesInitial && initialListing) {
+      useListingStore.setState({
+        selectedListing: initialListing,
+        loadingDetails: false,
+        error: null,
+      });
+      return;
     }
-  }, [activeSlug, fetchListingBySlug]);
+    fetchListingBySlug(activeSlug);
+  }, [activeSlug, fetchListingBySlug, matchesInitial, initialListing]);
 
   useEffect(() => {
     if (options.amenities.length === 0 || options.lifestylePreferences.length === 0) {
@@ -39,7 +63,15 @@ export default function ListingDetails({ slug: propSlug, listingData }: ListingD
     }
   }, [fetchListingOptions, options.amenities.length, options.lifestylePreferences.length]);
 
-  if (loadingDetails) {
+  const activeListing =
+    selectedListing &&
+    (selectedListing.slug === activeSlug || selectedListing._id === activeSlug)
+      ? selectedListing
+      : matchesInitial
+        ? initialListing
+        : selectedListing;
+
+  if (loadingDetails && !activeListing) {
     return (
       <section className="w-full py-16 md:py-20 px-4 sm:px-6 lg:px-16 overflow-hidden">
         <div className="w-full max-w-8xl 3xl:max-w-[1450px] mx-auto rounded-[32px] sm:rounded-[40px] border border-gray-200 p-12 flex flex-col items-center justify-center min-h-[400px]">
@@ -50,7 +82,7 @@ export default function ListingDetails({ slug: propSlug, listingData }: ListingD
     );
   }
 
-  if (!selectedListing) {
+  if (!activeListing) {
     if (listingData) {
       return <PropertyDetails listing={{} as PropertyListingItem} slug={activeSlug} listingData={listingData} />;
     }
@@ -66,10 +98,10 @@ export default function ListingDetails({ slug: propSlug, listingData }: ListingD
 
   const renderDetails = () => {
     // 1. Property listing — sourceType: "property"
-    if (selectedListing.sourceType === "property") {
+    if (activeListing.sourceType === "property") {
       return (
         <PropertyDetails
-          listing={selectedListing as PropertyListingItem}
+          listing={activeListing as PropertyListingItem}
           slug={activeSlug}
           listingData={listingData}
         />
@@ -77,8 +109,8 @@ export default function ListingDetails({ slug: propSlug, listingData }: ListingD
     }
 
     // 2 & 3. Flatmate Requirement listings — sourceType: "flatmate_requirement"
-    if (selectedListing.sourceType === "flatmate_requirement") {
-      const flatmateListing = selectedListing as FlatmateRequirementItem;
+    if (activeListing.sourceType === "flatmate_requirement") {
+      const flatmateListing = activeListing as FlatmateRequirementItem;
 
       if (flatmateListing.postType === "partner") {
         return (
@@ -101,7 +133,7 @@ export default function ListingDetails({ slug: propSlug, listingData }: ListingD
 
     return (
       <PropertyDetails
-        listing={selectedListing as PropertyListingItem}
+        listing={activeListing as PropertyListingItem}
         slug={activeSlug}
         listingData={listingData}
       />
@@ -111,8 +143,11 @@ export default function ListingDetails({ slug: propSlug, listingData }: ListingD
   return (
     <>
       {renderDetails()}
-      {selectedListing?._id && (
-        <RelatedListings listingId={selectedListing._id} />
+      {activeListing?._id && (
+        <RelatedListings
+          listingId={activeListing._id}
+          initialListings={initialRelatedListings}
+        />
       )}
     </>
   );

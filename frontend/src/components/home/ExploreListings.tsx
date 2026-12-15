@@ -3,6 +3,7 @@
 import React, { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Bike, Check } from "lucide-react";
 
 import SectionHeading from "../utils/SectionHeading";
@@ -243,14 +244,17 @@ function mapUnifiedToExploreCard(
  */
 function ListingCard({
   item,
+  isClone = false,
 }: {
   item: ExploreListingCardItem;
+  isClone?: boolean;
 }) {
-  return (
-    <Link
-      href={`/listing/${item.slug}`}
-      className="group hover:-translate-y-1 transition-all duration-300 overflow-hidden shrink-0 w-[320px] sm:w-[360px] md:w-[380px] lg:w-[400px] h-[490px] sm:h-[530px] md:h-[540px] bg-[#F2FAFD] rounded-2xl sm:rounded-3xl border border-gray-100/80 shadow-md flex flex-col justify-between"
-    >
+  const router = useRouter();
+  const cardClass =
+    "group hover:-translate-y-1 transition-all duration-300 overflow-hidden shrink-0 w-[320px] sm:w-[360px] md:w-[380px] lg:w-[400px] h-[490px] sm:h-[530px] md:h-[540px] bg-[#F2FAFD] rounded-2xl sm:rounded-3xl border border-gray-100/80 shadow-md flex flex-col justify-between";
+
+  const innerContent = (
+    <>
       {/* Image */}
       <div className="relative h-56 sm:h-64 w-full shrink-0">
         <div className="relative w-full h-full overflow-hidden rounded-t-2xl sm:rounded-t-3xl">
@@ -259,7 +263,7 @@ function ListingCard({
             alt={item.title}
             fill
             className="object-cover transition-transform duration-500 group-hover:scale-105"
-            sizes="(max-width: 768px) 100vw, 400px"
+            sizes="(max-width: 768px) 320px, 400px"
           />
         </div>
 
@@ -276,9 +280,15 @@ function ListingCard({
       <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 min-h-0">
         <div className="space-y-1.5 sm:space-y-2">
           {/* Title: Maximum 1 line */}
-          <h3 className="text-black text-sm sm:text-base md:text-lg font-medium tracking-tight uppercase line-clamp-1">
-            {item.title}
-          </h3>
+          {isClone ? (
+            <p className="text-black text-sm sm:text-base md:text-lg font-medium tracking-tight uppercase line-clamp-1">
+              {item.title}
+            </p>
+          ) : (
+            <h3 className="text-black text-sm sm:text-base md:text-lg font-medium tracking-tight uppercase line-clamp-1">
+              {item.title}
+            </h3>
+          )}
 
           {/* Location: Maximum 2 lines with min-height for uniform alignment */}
           <p className="text-black text-sm sm:text-base md:text-lg font-medium tracking-tight line-clamp-2 leading-snug min-h-[2.5rem] sm:min-h-[2.75rem] md:min-h-[3rem]">
@@ -315,11 +325,33 @@ function ListingCard({
 
         </div>
       </div>
+    </>
+  );
+
+  if (isClone) {
+    return (
+      <div
+        aria-hidden="true"
+        onClick={() => router.push(`/listing/${item.slug}`)}
+        className={`${cardClass} cursor-pointer`}
+      >
+        {innerContent}
+      </div>
+    );
+  }
+
+  return (
+    <Link href={`/listing/${item.slug}`} className={cardClass}>
+      {innerContent}
     </Link>
   );
 }
 
-export default function ExploreListings() {
+interface ExploreListingsProps {
+  initialListings?: UnifiedListingItem[] | null;
+}
+
+export default function ExploreListings({ initialListings }: ExploreListingsProps) {
   const {
     latestListings,
     loadingLatestListings,
@@ -327,15 +359,27 @@ export default function ExploreListings() {
     fetchLatestListings,
   } = useListingStore();
 
+  const hasInitialData = Array.isArray(initialListings);
+
   useEffect(() => {
+    if (hasInitialData) {
+      useListingStore.setState({
+        latestListings: initialListings,
+        loadingLatestListings: false,
+        latestListingsError: null,
+      });
+      return;
+    }
     fetchLatestListings();
-  }, [fetchLatestListings]);
+  }, [fetchLatestListings, hasInitialData, initialListings]);
 
   /**
    * Backend already returns 12 latest listings.
    * Slice again as a defensive frontend safeguard.
    */
-  const displayListings = latestListings.slice(0, 12);
+  const effectiveListings =
+    latestListings.length > 0 ? latestListings : initialListings ?? [];
+  const displayListings = effectiveListings.slice(0, 12);
 
   /**
    * Duplicate the listings so the marquee can
@@ -430,6 +474,7 @@ export default function ExploreListings() {
                     <ListingCard
                       key={`${cardData.id}-${index}`}
                       item={cardData}
+                      isClone={index >= displayListings.length}
                     />
                   );
                 })}

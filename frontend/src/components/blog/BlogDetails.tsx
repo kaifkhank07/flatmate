@@ -10,6 +10,7 @@ import BlogCard from "./BlogCard";
 import BlogFaq from "./BlogFaq";
 import { useBlogStore } from "@/store/useBlogStore";
 import { getMediaUrl } from "@/lib/api";
+import type { BlogItem } from "@/types/blog";
 
 const FALLBACK_BLOG_IMAGE =
   "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=1200";
@@ -62,9 +63,10 @@ function normalizeBlogHtml(html: string): string {
 
 export interface BlogDetailsProps {
   slug?: string;
+  initialBlog?: (BlogItem & { relatedBlogs?: BlogItem[] }) | null;
 }
 
-export default function BlogDetails({ slug: propSlug }: BlogDetailsProps = {}) {
+export default function BlogDetails({ slug: propSlug, initialBlog }: BlogDetailsProps = {}) {
   const params = useParams();
   const slug = propSlug || (params?.slug as string);
 
@@ -76,20 +78,46 @@ export default function BlogDetails({ slug: propSlug }: BlogDetailsProps = {}) {
     fetchPublicBlogBySlug,
   } = useBlogStore();
 
-  useEffect(() => {
-    if (slug) {
-      fetchPublicBlogBySlug(slug);
-    }
-  }, [slug, fetchPublicBlogBySlug]);
+  const matchesInitial = Boolean(
+    initialBlog && slug && (initialBlog.slug === slug || initialBlog._id === slug)
+  );
 
-  const rawContent = currentBlog?.content || "";
+  useEffect(() => {
+    if (!slug) return;
+    if (matchesInitial && initialBlog) {
+      useBlogStore.setState({
+        currentBlog: initialBlog,
+        relatedBlogs: initialBlog.relatedBlogs || [],
+        loadingCurrentBlog: false,
+        errorCurrentBlog: null,
+      });
+      return;
+    }
+    fetchPublicBlogBySlug(slug);
+  }, [slug, fetchPublicBlogBySlug, matchesInitial, initialBlog]);
+
+  const activeBlog =
+    currentBlog && (currentBlog.slug === slug || currentBlog._id === slug)
+      ? currentBlog
+      : matchesInitial
+        ? initialBlog
+        : currentBlog;
+
+  const activeRelatedBlogs =
+    currentBlog && (currentBlog.slug === slug || currentBlog._id === slug)
+      ? relatedBlogs
+      : matchesInitial
+        ? initialBlog?.relatedBlogs || []
+        : relatedBlogs;
+
+  const rawContent = activeBlog?.content || "";
 
   const sanitizedHtml = useMemo(() => {
     return normalizeBlogHtml(rawContent);
   }, [rawContent]);
 
   // Loading skeleton state (also while initial fetch hasn't populated currentBlog yet)
-  if (loadingCurrentBlog || (!currentBlog && !errorCurrentBlog)) {
+  if ((loadingCurrentBlog || (!activeBlog && !errorCurrentBlog)) && !matchesInitial) {
     return (
       <section className="w-full py-16 md:py-20 px-4 sm:px-6 lg:px-16 overflow-hidden">
         <div className="w-full max-w-8xl 3xl:max-w-[1450px] mx-auto space-y-6 sm:space-y-10 md:space-y-12 animate-pulse">
@@ -106,7 +134,7 @@ export default function BlogDetails({ slug: propSlug }: BlogDetailsProps = {}) {
   }
 
   // Not found or error state
-  if (!loadingCurrentBlog && !currentBlog && errorCurrentBlog) {
+  if (!loadingCurrentBlog && !activeBlog && errorCurrentBlog) {
     return (
       <section className="w-full py-20 px-4 sm:px-6 lg:px-16 text-center">
         <div className="max-w-md mx-auto space-y-4">
@@ -120,7 +148,7 @@ export default function BlogDetails({ slug: propSlug }: BlogDetailsProps = {}) {
   }
 
   const heroImage =
-    getMediaUrl(currentBlog?.image?.url) || FALLBACK_BLOG_IMAGE;
+    getMediaUrl(activeBlog?.image?.url) || FALLBACK_BLOG_IMAGE;
 
   return (
     <>
@@ -129,7 +157,8 @@ export default function BlogDetails({ slug: propSlug }: BlogDetailsProps = {}) {
           <ViewReveal duration={800}>
             {/* Header Top Row */}
             <SectionHeading
-              title={currentBlog?.title || "Blog Details"}
+              as="h1"
+              title={activeBlog?.title || "Blog Details"}
               align="center"
               className="text-black max-w-6xl mx-auto"
             />
@@ -140,7 +169,7 @@ export default function BlogDetails({ slug: propSlug }: BlogDetailsProps = {}) {
             <div className="relative w-full h-[280px] sm:h-[400px] md:h-[500px] lg:h-[580px] rounded-2xl sm:rounded-3xl md:rounded-[36px] overflow-hidden shadow-sm border border-gray-100/80">
               <Image
                 src={heroImage}
-                alt={currentBlog?.title || "Blog Image"}
+                alt={activeBlog?.title || "Blog Image"}
                 fill
                 className="object-cover"
                 priority
@@ -160,15 +189,15 @@ export default function BlogDetails({ slug: propSlug }: BlogDetailsProps = {}) {
           </ViewReveal>
 
           {/* Related blogs */}
-          {relatedBlogs.length > 0 && (
+          {activeRelatedBlogs.length > 0 && (
             <ViewReveal duration={900} startDelay={150}>
               <div className="w-full pt-6 sm:pt-8 md:pt-10 space-y-8">
-                <h3 className="text-3xl sm:text-4xl md:text-5xl font-medium text-gray-900">
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-medium text-gray-900">
                   Related Articles
-                </h3>
+                </h2>
 
                 <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 md:gap-12 lg:gap-y-16">
-                  {relatedBlogs.map((blog) => (
+                  {activeRelatedBlogs.map((blog) => (
                     <BlogCard
                       key={blog._id}
                       id={blog._id}
@@ -197,8 +226,8 @@ export default function BlogDetails({ slug: propSlug }: BlogDetailsProps = {}) {
       </section>
 
       {/* FAQ using BlogFaq */}
-      {(currentBlog?.faqs?.length ?? 0) > 0 && (
-        <BlogFaq faqs={currentBlog?.faqs} />
+      {(activeBlog?.faqs?.length ?? 0) > 0 && (
+        <BlogFaq faqs={activeBlog?.faqs} />
       )}
     </>
   );

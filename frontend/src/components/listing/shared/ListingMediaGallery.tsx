@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { Maximize2, Images } from "lucide-react";
 import ImageGalleryModal from "./modals/ImageGalleryModal";
 
@@ -46,10 +47,14 @@ export default function ListingMediaGallery({
               onClick={() => handleOpenGallery(0)}
               className="relative h-[340px] md:h-[440px] lg:h-[500px] w-full rounded-[28px] sm:rounded-[36px] overflow-hidden border border-gray-200 shadow-sm bg-gray-100 cursor-pointer transition-all hover:shadow-md group/single"
             >
-              <img
+              <Image
                 src={images[0]}
-                alt={`${title} 1`}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover/single:scale-[1.02]"
+                alt={`${title} photo 1`}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 1000px"
+                unoptimized={images[0].startsWith("http://")}
+                className="object-cover transition-transform duration-500 group-hover/single:scale-[1.02]"
               />
               <div className="absolute inset-0 bg-black/0 group-hover/single:bg-black/10 transition-colors" />
             </div>
@@ -64,10 +69,14 @@ export default function ListingMediaGallery({
                   onClick={() => handleOpenGallery(idx)}
                   className="relative h-full w-full overflow-hidden cursor-pointer group/item"
                 >
-                  <img
+                  <Image
                     src={img}
-                    alt={`${title} ${idx + 1}`}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover/item:scale-105"
+                    alt={`${title} photo ${idx + 1}`}
+                    fill
+                    priority={idx === 0}
+                    sizes="(max-width: 1024px) 50vw, 500px"
+                    unoptimized={img.startsWith("http://")}
+                    className="object-cover transition-transform duration-500 group-hover/item:scale-105"
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover/item:bg-black/15 transition-colors" />
                 </div>
@@ -83,10 +92,14 @@ export default function ListingMediaGallery({
                 onClick={() => handleOpenGallery(0)}
                 className="col-span-1 row-span-2 relative h-full w-full overflow-hidden cursor-pointer group/hero"
               >
-                <img
+                <Image
                   src={images[0]}
-                  alt={`${title} 1`}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover/hero:scale-105"
+                  alt={`${title} photo 1`}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 50vw, 500px"
+                  unoptimized={images[0].startsWith("http://")}
+                  className="object-cover transition-transform duration-500 group-hover/hero:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/0 group-hover/hero:bg-black/15 transition-colors" />
               </div>
@@ -96,10 +109,13 @@ export default function ListingMediaGallery({
                 onClick={() => handleOpenGallery(1)}
                 className="col-span-1 row-span-1 relative h-full w-full overflow-hidden cursor-pointer group/thumb"
               >
-                <img
+                <Image
                   src={images[1]}
-                  alt={`${title} 2`}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover/thumb:scale-105"
+                  alt={`${title} photo 2`}
+                  fill
+                  sizes="(max-width: 1024px) 50vw, 500px"
+                  unoptimized={images[1].startsWith("http://")}
+                  className="object-cover transition-transform duration-500 group-hover/thumb:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/0 group-hover/thumb:bg-black/15 transition-colors" />
               </div>
@@ -109,10 +125,13 @@ export default function ListingMediaGallery({
                 onClick={() => handleOpenGallery(2)}
                 className="col-span-1 row-span-1 relative h-full w-full overflow-hidden cursor-pointer group/thumb"
               >
-                <img
+                <Image
                   src={images[2]}
-                  alt={`${title} 3`}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover/thumb:scale-105"
+                  alt={`${title} photo 3`}
+                  fill
+                  sizes="(max-width: 1024px) 50vw, 500px"
+                  unoptimized={images[2].startsWith("http://")}
+                  className="object-cover transition-transform duration-500 group-hover/thumb:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/0 group-hover/thumb:bg-black/15 transition-colors" />
               </div>
@@ -128,10 +147,14 @@ export default function ListingMediaGallery({
                   onClick={() => handleOpenGallery(idx)}
                   className="col-span-1 row-span-1 relative h-full w-full overflow-hidden cursor-pointer group/item"
                 >
-                  <img
+                  <Image
                     src={img}
-                    alt={`${title} ${idx + 1}`}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover/item:scale-105"
+                    alt={`${title} photo ${idx + 1}`}
+                    fill
+                    priority={idx === 0}
+                    sizes="(max-width: 1024px) 50vw, 500px"
+                    unoptimized={img.startsWith("http://")}
+                    className="object-cover transition-transform duration-500 group-hover/item:scale-105"
                   />
                   <div className="absolute inset-0 bg-black/0 group-hover/item:bg-black/15 transition-colors" />
                 </div>
@@ -147,10 +170,14 @@ export default function ListingMediaGallery({
                 onClick={() => handleOpenGallery(0)}
                 className="col-span-2 row-span-2 relative h-full w-full overflow-hidden cursor-pointer group/hero"
               >
-                <img
+                <Image
                   src={images[0]}
-                  alt={`${title} main`}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover/hero:scale-105"
+                  alt={`${title} main photo`}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 50vw, 600px"
+                  unoptimized={images[0].startsWith("http://")}
+                  className="object-cover transition-transform duration-500 group-hover/hero:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/0 group-hover/hero:bg-black/15 transition-colors" />
               </div>
@@ -167,10 +194,13 @@ export default function ListingMediaGallery({
                     onClick={() => handleOpenGallery(actualIndex)}
                     className="col-span-1 row-span-1 relative h-full w-full overflow-hidden cursor-pointer group/thumb"
                   >
-                    <img
+                    <Image
                       src={img}
-                      alt={`${title} ${actualIndex + 1}`}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover/thumb:scale-105"
+                      alt={`${title} photo ${actualIndex + 1}`}
+                      fill
+                      sizes="(max-width: 1024px) 25vw, 300px"
+                      unoptimized={img.startsWith("http://")}
+                      className="object-cover transition-transform duration-500 group-hover/thumb:scale-105"
                     />
                     <div className="absolute inset-0 bg-black/0 group-hover/thumb:bg-black/20 transition-colors" />
 
@@ -214,10 +244,14 @@ export default function ListingMediaGallery({
                   onClick={() => handleOpenGallery(idx)}
                   className="w-full h-full shrink-0 snap-center relative cursor-pointer"
                 >
-                  <img
+                  <Image
                     src={img}
-                    alt={`${title} ${idx + 1}`}
-                    className="w-full h-full object-cover"
+                    alt={`${title} photo ${idx + 1}`}
+                    fill
+                    priority={idx === 0}
+                    sizes="100vw"
+                    unoptimized={img.startsWith("http://")}
+                    className="object-cover"
                   />
                 </div>
               ))}

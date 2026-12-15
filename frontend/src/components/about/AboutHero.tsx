@@ -17,6 +17,7 @@ export default function AboutHero() {
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 md:gap-12">
             {/* Left Title */}
             <SectionHeading
+              as="h1"
               title="About flat & flatmate"
               description="Find Your Space. Find Your People."
               className="text-black uppercase max-w-xl"

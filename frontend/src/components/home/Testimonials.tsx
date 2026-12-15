@@ -22,9 +22,9 @@ function TestimonialCard({ item }: { item: TestimonialItem }) {
             />
           </div>
           <div>
-            <h4 className="text-base sm:text-lg font-medium text-black tracking-tight">
+            <p className="text-base sm:text-lg font-medium text-black tracking-tight">
               {item.name}
-            </h4>
+            </p>
             <p className="text-xs sm:text-sm font-regular text-black/50">
               {item.role}
             </p>

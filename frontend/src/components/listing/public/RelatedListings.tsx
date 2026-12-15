@@ -11,16 +11,23 @@ import ListingCard from "@/components/listing/shared/ListingCard";
 interface RelatedListingsProps {
   listingId: string;
   limit?: number;
+  initialListings?: UnifiedListingItem[];
 }
 
 export default function RelatedListings({
   listingId,
   limit = 6,
+  initialListings,
 }: RelatedListingsProps) {
-  const [listings, setListings] = useState<UnifiedListingItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const hasInitialData = initialListings !== undefined;
+  const [listings, setListings] = useState<UnifiedListingItem[]>(initialListings ?? []);
+  const [loading, setLoading] = useState<boolean>(!hasInitialData);
 
   useEffect(() => {
+    if (hasInitialData) {
+      return;
+    }
+
     let isMounted = true;
     if (!listingId) {
       setLoading(false);
@@ -55,7 +62,7 @@ export default function RelatedListings({
     return () => {
       isMounted = false;
     };
-  }, [listingId, limit]);
+  }, [listingId, limit, hasInitialData]);
 
   if (loading) {
     return (

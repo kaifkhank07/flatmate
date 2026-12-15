@@ -14,6 +14,7 @@ export default function SupportHero() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-12">
             {/* Left Title */}
             <SectionHeading
+              as="h1"
               heading="Contact Us"
               title="We’re here, when you need us."
               className="text-black uppercase max-w-xl"

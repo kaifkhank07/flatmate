@@ -17,7 +17,7 @@ export default function Cta() {
                     <div className="relative w-full rounded-2xl sm:rounded-3xl lg:rounded-4xl overflow-hidden aspect-[4/3] sm:aspect-[1.15/1]">
                         <AnimatedImage
                             src={assets.cta}
-                            alt="CTA Illustration"
+                            alt="Find rooms and compatible flatmates on Flat and Flatmate"
                             fill
                             className="object-cover"
                             sizes="(max-width: 1024px) 100vw, 50vw"

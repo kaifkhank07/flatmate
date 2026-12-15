@@ -8,6 +8,7 @@ import gsap from "gsap";
 interface ArrowLinkProps {
   href: string;
   text: string;
+  ariaLabel?: string;
   className?: string;
   lineClassName?: string;
   showDefaultLine?: boolean;
@@ -17,6 +18,7 @@ interface ArrowLinkProps {
 export default function ArrowLink({
   href,
   text,
+  ariaLabel,
   className = "",
   lineClassName = "bg-current",
   showDefaultLine = false,
@@ -177,6 +179,7 @@ export default function ArrowLink({
   return (
     <Link
       href={href}
+      aria-label={ariaLabel}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       className={`relative ${displayClass} items-center justify-center font-medium transition-all duration-300 active:scale-95 cursor-pointer ${className}`}

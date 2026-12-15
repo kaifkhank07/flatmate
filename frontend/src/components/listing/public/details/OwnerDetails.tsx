@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Phone, MessageSquare, BriefcaseBusiness, Venus } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -119,7 +120,14 @@ export default function OwnerDetails({
         {/* Avatar */}
         <div className="relative w-16 h-16 sm:w-20 sm:h-20 lg:w-56 lg:h-56 rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-[#3BB799] shadow-inner">
           {userImage ? (
-            <img src={userImage} alt={name} className="w-full h-full object-cover" />
+            <Image
+              src={userImage}
+              alt={`${name} profile photo`}
+              fill
+              sizes="(max-width: 1024px) 80px, 224px"
+              unoptimized={userImage.startsWith("http://")}
+              className="object-cover"
+            />
           ) : (
             <svg viewBox="0 0 100 100" fill="none" className="w-full h-full">
               <circle cx="50" cy="50" r="50" fill="#3BB799" />
@@ -135,9 +143,9 @@ export default function OwnerDetails({
         {/* User Information */}
         <div className="flex-1 min-w-0 lg:w-full flex flex-col items-start lg:items-center gap-y-1 sm:gap-3">
 
-          <h2 className="w-full text-base sm:text-xl lg:text-2xl font-medium text-[#1E3A8A] text-left lg:text-center tracking-tight leading-tight break-words">
+          <p className="w-full text-base sm:text-xl lg:text-2xl font-medium text-[#1E3A8A] text-left lg:text-center tracking-tight leading-tight break-words">
             {name}
-          </h2>
+          </p>
 
           {/* Occupation & Gender - Mobile */}
           <div className="w-full flex sm:hidden items-center justify-between gap-2">

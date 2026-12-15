@@ -15,9 +15,9 @@ export default function Footer() {
     { title: "Home", href: "/" },
     { title: "Listings", href: "/listing" },
     { title: "About Us", href: "/about" },
-    // { title: "Contact Us", href: "/contact" },
     { title: "Blogs", href: "/blog" },
-    { title: "Cities", href: "/city" }
+    { title: "Cities", href: "/city" },
+    { title: "Community", href: "/community" },
   ];
 
   const quickLinks2 = [
@@ -40,12 +40,11 @@ export default function Footer() {
             <Link href="/" className="flex items-center shrink-0 py-1">
               <Image
                 src={assets.logo}
-                alt="Flatmate Logo"
+                alt="Flat and Flatmate Logo"
                 width={140}
                 height={44}
                 // className="h-12 md:h-16 w-auto object-contain"
                 className="h-16 sm:h-18 md:h-20 lg:h-22 w-auto object-contain"
-                priority
               />
             </Link>
 
@@ -56,9 +55,9 @@ export default function Footer() {
 
           {/* Column 2: Quick Links */}
           <div className="space-y-2 sm:space-y-4">
-            <h4 className="text-black text-base sm:text-lg md:text-[22px] font-medium">
+            <h2 className="text-black text-base sm:text-lg md:text-[22px] font-medium">
               Quick Links
-            </h4>
+            </h2>
             <ul className="space-y-2">
               {quickLinks1.map((item, index) => (
                 <li key={index}>
@@ -75,9 +74,9 @@ export default function Footer() {
 
           {/* Column 3: Quick Links */}
           <div className="space-y-2 sm:space-y-4">
-            <h4 className="text-black text-base sm:text-lg md:text-[22px] font-medium">
+            <h2 className="text-black text-base sm:text-lg md:text-[22px] font-medium">
               Other Links
-            </h4>
+            </h2>
             <ul className="space-y-2">
               {quickLinks2.map((item, index) => (
                 <li key={index}>
@@ -94,9 +93,9 @@ export default function Footer() {
 
           {/* Column 4: Follow Us On */}
           <div className="space-y-2 sm:space-y-4">
-            <h4 className="text-black text-base sm:text-lg md:text-[22px] font-medium">
+            <h2 className="text-black text-base sm:text-lg md:text-[22px] font-medium">
               Follow Us On
-            </h4>
+            </h2>
             <div className="flex items-center gap-3 pt-1">
               {/* Instagram Icon */}
               {INFO_DATA.social.map((item, index) => (

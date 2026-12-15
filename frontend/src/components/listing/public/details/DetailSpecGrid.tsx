@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
 export interface DetailSpecItem {
@@ -49,9 +50,11 @@ function DetailSpecCell({
     <div
       className={`min-w-0 flex flex-col items-center justify-center text-center px-2 py-4 sm:px-4 sm:py-6 min-h-[115px] sm:min-h-[135px] ${cellClassName} ${item.highlighted ? "bg-brand-blue text-white" : "bg-white"}`}
     >
-      <img
+      <Image
         src={item.iconSrc}
         alt={item.label}
+        width={32}
+        height={32}
         className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
       />
       <span
@@ -88,9 +91,9 @@ export function SpecSectionHeading({
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
+      <h2 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
         {title}
-      </h3>
+      </h2>
       {itemCount > 3 && (
         <button
           type="button"

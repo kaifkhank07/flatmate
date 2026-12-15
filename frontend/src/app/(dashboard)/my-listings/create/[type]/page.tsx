@@ -2,9 +2,12 @@ import React from "react";
 import { Metadata } from "next";
 import AddListingManager from "@/components/listing/personal/AddListingManager";
 
+import { NOINDEX_ROBOTS } from "@/lib/seo/metadata";
+
 export const metadata: Metadata = {
-  title: "Create Listing | FlatMate",
-  description: "Create your listing details on FlatMate",
+  title: "Create Listing",
+  description: "Create your listing details on Flat and Flatmate.",
+  robots: NOINDEX_ROBOTS,
 };
 
 export default function CreateListingTypePage() {

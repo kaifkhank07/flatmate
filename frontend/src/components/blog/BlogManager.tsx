@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import LatestBlog from "./LatestBlog";
 import BlogCard from "./BlogCard";
 import { useBlogStore } from "@/store/useBlogStore";
 import { getMediaUrl } from "@/lib/api";
+import { BlogItem } from "@/types/blog";
 import { Newspaper } from "lucide-react";
 import { ViewReveal } from "../animation";
 
@@ -41,16 +42,44 @@ function extractExcerptParagraphs(html?: string): string[] {
   return [preview];
 }
 
-export default function BlogManager() {
+interface BlogManagerProps {
+  initialBlogs?: BlogItem[] | null;
+}
+
+export default function BlogManager({ initialBlogs }: BlogManagerProps) {
   const { blogs, featuredBlog, loadingBlogs, errorBlogs, fetchPublicBlogs } =
     useBlogStore();
 
+  const hasInitialData = Array.isArray(initialBlogs);
+  const ssrSyncedRef = useRef(false);
+
   useEffect(() => {
-    fetchPublicBlogs();
-  }, [fetchPublicBlogs]);
+    if (hasInitialData && !ssrSyncedRef.current) {
+      ssrSyncedRef.current = true;
+      useBlogStore.setState({
+        blogs: initialBlogs,
+        featuredBlog: initialBlogs.length > 0 ? initialBlogs[0] : null,
+        total: initialBlogs.length,
+        page: 1,
+        totalPages: 1,
+        loadingBlogs: false,
+        errorBlogs: null,
+      });
+      return;
+    }
+
+    if (!hasInitialData) {
+      fetchPublicBlogs();
+    }
+  }, [fetchPublicBlogs, hasInitialData, initialBlogs]);
+
+  const effectiveBlogs =
+    blogs.length > 0 ? blogs : initialBlogs ?? [];
+  const effectiveFeaturedBlog =
+    featuredBlog || (effectiveBlogs.length > 0 ? effectiveBlogs[0] : null);
 
   // Loading Skeleton State
-  if (loadingBlogs) {
+  if (loadingBlogs && !hasInitialData) {
     return (
       <section className="w-full py-16 md:py-20 px-4 sm:px-6 lg:px-16 overflow-hidden">
         <div className="w-full max-w-8xl 3xl:max-w-[1450px] mx-auto space-y-12">
@@ -85,7 +114,7 @@ export default function BlogManager() {
   }
 
   // Empty State (No public blogs published yet)
-  if (!loadingBlogs && blogs.length === 0) {
+  if (!loadingBlogs && effectiveBlogs.length === 0) {
     return (
       <section className="w-full py-24 px-4 sm:px-6 lg:px-16 text-center">
         <div className="max-w-md mx-auto space-y-4 bg-gray-50/70 border border-gray-100 p-8 rounded-3xl">
@@ -102,32 +131,32 @@ export default function BlogManager() {
   }
 
   // The remaining regular blog posts (excluding the featured one if available)
-  const regularBlogs = featuredBlog
-    ? blogs.filter((b) => b._id !== featuredBlog._id)
-    : blogs;
+  const regularBlogs = effectiveFeaturedBlog
+    ? effectiveBlogs.filter((b) => b._id !== effectiveFeaturedBlog._id)
+    : effectiveBlogs;
 
   return (
     <section className="w-full py-16 md:py-20 px-4 sm:px-6 lg:px-16 overflow-hidden">
       <div className="w-full max-w-8xl 3xl:max-w-[1450px] mx-auto">
         {/* Top Featured / Latest Blog Section */}
-        {featuredBlog && (
+        {effectiveFeaturedBlog && (
           <ViewReveal duration={800}>
             <LatestBlog
-              id={featuredBlog._id}
-              title={featuredBlog.title}
+              id={effectiveFeaturedBlog._id}
+              title={effectiveFeaturedBlog.title}
               category={
-                typeof featuredBlog.categoryId === "object"
-                  ? featuredBlog.categoryId.name
+                typeof effectiveFeaturedBlog.categoryId === "object"
+                  ? effectiveFeaturedBlog.categoryId.name
                   : "Flatmate Advice"
               }
-              date={new Date(featuredBlog.createdAt).toLocaleDateString("en-US", {
+              date={new Date(effectiveFeaturedBlog.createdAt).toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
               })}
-              image={getMediaUrl(featuredBlog.image?.url) || FALLBACK_BLOG_IMAGE}
-              paragraphs={extractExcerptParagraphs(featuredBlog.content)}
-              slug={featuredBlog.slug}
+              image={getMediaUrl(effectiveFeaturedBlog.image?.url) || FALLBACK_BLOG_IMAGE}
+              paragraphs={extractExcerptParagraphs(effectiveFeaturedBlog.content)}
+              slug={effectiveFeaturedBlog.slug}
             />
           </ViewReveal>
 
@@ -137,7 +166,7 @@ export default function BlogManager() {
         {regularBlogs.length > 0 && (
           <ViewReveal duration={900} startDelay={150}>
             <div
-              className={`w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 md:gap-12 lg:gap-y-16 ${featuredBlog ? "pt-16 md:pt-20" : ""
+              className={`w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 md:gap-12 lg:gap-y-16 ${effectiveFeaturedBlog ? "pt-16 md:pt-20" : ""
                 }`}
             >
               {regularBlogs.map((blog) => {

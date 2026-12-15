@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   MapPin,
@@ -367,22 +368,22 @@ export default function FlatmateRequirementPartnerDetails({
             <hr className="lg:hidden border-gray-200 border-t my-1.5 sm:my-2" />
 
             <div className="space-y-3 sm:space-y-3.5 min-w-0">
-              <h3 className="flex flex-wrap items-center gap-2 text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
+              <p className="flex flex-wrap items-center gap-2 text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
                 <span>REQUIREMENT OVERVIEW</span>
                 {listing.postedBy && (
                   <span className="lg:hidden inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium capitalize bg-blue-50 text-blue-700 border border-blue-200 shrink-0 tracking-normal">
                     Posted by {listing.postedBy}
                   </span>
                 )}
-              </h3>
+              </p>
 
               {/* Header */}
               <div className="relative flex items-start justify-between gap-4 min-w-0">
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-3 flex-wrap">
-                    <h2 className="text-black text-xl sm:text-2xl md:text-3xl font-regular break-words">
+                    <h1 className="text-black text-xl sm:text-2xl md:text-3xl font-regular break-words">
                       {postTitle}
-                    </h2>
+                    </h1>
                     {listing.postedBy && (
                       <span className="hidden lg:block px-3 py-0.5 rounded-full text-xs font-medium capitalize bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
                         Posted by {listing.postedBy}
@@ -458,9 +459,9 @@ export default function FlatmateRequirementPartnerDetails({
               <div className="hidden lg:block min-w-0 w-full">
                 <hr className="border-gray-200 border-t my-1.5 sm:my-2" />
                 <div className="space-y-3 sm:space-y-3.5 min-w-0 w-full">
-                  <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
+                  <h2 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
                     Room Gallery
-                  </h3>
+                  </h2>
 
                   {imageList.length > 0 && (
                     <div className="w-full min-w-0 mb-2 sm:mb-3 md:mb-4">
@@ -568,9 +569,9 @@ export default function FlatmateRequirementPartnerDetails({
 
             {/* SECTION 4: PREFERENCES */}
             <div className="space-y-3 sm:space-y-3.5">
-              <h3 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
+              <h2 className="text-brand-blue font-semibold text-sm sm:text-base md:text-lg lg:text-xl tracking-wide uppercase">
                 PREFERENCES
-              </h3>
+              </h2>
 
               <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 pt-0.5">
                 <div>
@@ -612,9 +613,12 @@ export default function FlatmateRequirementPartnerDetails({
 
                           <div className="absolute left-1/2 -top-1 z-10 -translate-x-1/2 sm:-top-2">
                             {pref.image ? (
-                              <img
+                              <Image
                                 src={pref.image}
                                 alt={pref.name}
+                                width={56}
+                                height={56}
+                                unoptimized={pref.image.startsWith("http://")}
                                 className="h-9 w-9 object-contain sm:h-12 sm:w-12 md:h-14 md:w-14"
                               />
                             ) : (
@@ -650,9 +654,12 @@ export default function FlatmateRequirementPartnerDetails({
 
                           <div className="absolute left-1/2 -top-1 z-10 -translate-x-1/2 sm:-top-2">
                             {am.image ? (
-                              <img
+                              <Image
                                 src={am.image}
                                 alt={am.name}
+                                width={56}
+                                height={56}
+                                unoptimized={am.image.startsWith("http://")}
                                 className="h-9 w-9 object-contain sm:h-12 sm:w-12 md:h-14 md:w-14"
                               />
                             ) : (

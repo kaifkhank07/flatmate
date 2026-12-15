@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { FlatmateListingItem } from "@/types/listing";
 import AvatarIllustration from "./AvatarIllustration";
 import { MapPin, MessageSquare } from "lucide-react";
@@ -89,13 +90,15 @@ export default function ListingCard({
     >
       {/* Avatar / Property Image Container Box Left */}
       <div className="w-24 xs:w-28 sm:w-36 md:w-44 shrink-0 relative flex items-center justify-center rounded-[24px] sm:rounded-[32px] drop-shadow-md border border-gray-200/90 overflow-hidden self-stretch bg-gray-100">
-        {showImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+        {showImage && displayImage ? (
+          <Image
             src={displayImage}
-            alt={item.name}
+            alt={`${item.title || item.name}${item.location ? ` - ${item.location}` : ""}`}
+            fill
+            sizes="(max-width: 640px) 112px, (max-width: 768px) 144px, 176px"
+            unoptimized={displayImage.startsWith("http://")}
             onError={() => setImageError(true)}
-            className="absolute inset-0 w-full h-full object-cover"
+            className="object-cover"
           />
         ) : (
           <div className="absolute inset-0 w-full h-full flex items-center justify-center">
@@ -114,11 +117,11 @@ export default function ListingCard({
         <div className="space-y-0.5 sm:space-y-1 w-full min-w-0">
           {/* Title & Distance */}
           <div className="flex items-start justify-between gap-1.5 sm:gap-3">
-            <h3 className="text-base sm:text-xl lg:text-2xl font-medium text-[#1E2B4D] tracking-tight truncate flex-1 min-w-0">
+            <h2 className="text-base sm:text-xl lg:text-2xl font-medium text-[#1E2B4D] tracking-tight truncate flex-1 min-w-0">
               {(isFlatmateRequirement && item.postType === "partner")
                 ? item.title || item.name
                 : item.name}
-            </h3>
+            </h2>
 
             {renderDistance(item.distance) ? (
               <div className="flex flex-col items-end gap-1 sm:gap-2 text-right shrink-0">

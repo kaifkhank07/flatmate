@@ -2,9 +2,12 @@ import React from "react";
 import { Metadata } from "next";
 import EditListingManager from "@/components/listing/personal/EditListingManager";
 
+import { NOINDEX_ROBOTS } from "@/lib/seo/metadata";
+
 export const metadata: Metadata = {
-  title: "Edit Listing | FlatMate",
-  description: "Edit your listing details",
+  title: "Edit Listing",
+  description: "Edit your listing details on Flat and Flatmate.",
+  robots: NOINDEX_ROBOTS,
 };
 
 export default function EditListingPage() {

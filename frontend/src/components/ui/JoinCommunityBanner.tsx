@@ -159,8 +159,8 @@ export default function JoinCommunityBanner() {
         src={assets.ctabg || "/assets/Images/ctabg.png"}
         alt="Join The Flat & Flatmates Community"
         fill
+        sizes="100vw"
         className="object-cover object-center"
-        priority
       />
 
       <div className="absolute inset-0 bg-black/45" />

@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Authentication from "@/components/auth/Authentication";
+import { NOINDEX_ROBOTS } from "@/lib/seo/metadata";
+
+export const metadata: Metadata = {
+  title: "Login",
+  description: "Sign in to manage your Flat and Flatmate account and listings.",
+  robots: NOINDEX_ROBOTS,
+};
 
 interface LoginPageProps {
     searchParams?: Promise<{ redirect?: string; redirectTo?: string; [key: string]: string | string[] | undefined }>;

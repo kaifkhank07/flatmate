@@ -8,14 +8,22 @@ import { ViewReveal } from "../animation";
 
 interface FaqProps {
   page?: FAQPage;
+  initialFaqs?: PublicFAQItem[];
 }
 
-export default function Faq({ page = "general" }: FaqProps) {
-  const [faqList, setFaqList] = useState<PublicFAQItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [openId, setOpenId] = useState<string | null>(null);
+export default function Faq({ page = "general", initialFaqs }: FaqProps) {
+  const hasInitialData = initialFaqs !== undefined;
+  const [faqList, setFaqList] = useState<PublicFAQItem[]>(initialFaqs ?? []);
+  const [loading, setLoading] = useState(!hasInitialData);
+  const [openId, setOpenId] = useState<string | null>(
+    initialFaqs && initialFaqs.length > 0 ? initialFaqs[0]._id : null
+  );
 
   useEffect(() => {
+    if (hasInitialData) {
+      return;
+    }
+
     let isMounted = true;
 
     const loadFaqs = async () => {
@@ -62,7 +70,7 @@ export default function Faq({ page = "general" }: FaqProps) {
     return () => {
       isMounted = false;
     };
-  }, [page]);
+  }, [page, hasInitialData]);
 
   const toggleFaq = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));

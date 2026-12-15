@@ -3,22 +3,19 @@
 import React, { useRef, useEffect } from "react";
 import gsap from "gsap";
 import Image from "next/image";
-import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import SectionHeading from "@/components/utils/SectionHeading";
 import { useLookingFor, LookingFirItem } from "@/data/lookingfor";
 import { ViewReveal } from "../animation";
-import { useRouter } from "next/navigation";
 
 function LookingForCard({ item }: { item: LookingFirItem }) {
-  const cardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLAnchorElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const subtitleRef = useRef<HTMLSpanElement>(null);
   const chevronRef = useRef<HTMLSpanElement>(null);
   const imageRef = useRef<HTMLDivElement>(null);
 
   const hoverTl = useRef<gsap.core.Timeline | null>(null);
-
-  const router = useRouter();
 
   useEffect(() => {
     return () => {
@@ -163,35 +160,24 @@ function LookingForCard({ item }: { item: LookingFirItem }) {
   };
 
   return (
-    <div
+    <Link
+      href={item.href}
       ref={cardRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      onClick={() => router.push(item.href)}
       className="group relative bg-[#F2F8FE] rounded-3xl sm:rounded-[36px] p-7 sm:p-9 flex flex-col justify-between min-h-[260px] sm:min-h-[260px] lg:min-h-[340px] cursor-pointer overflow-hidden transition-shadow shadow-sm hover:shadow-md"
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          router.push(item.href);
-        }
-      }}
     >
       {/* Top text & link */}
       <div className="space-y-2 sm:space-y-3 lg:space-y-4 z-10">
-        <h2
+        <h3
           ref={titleRef}
           className="font-roboto-serif text-2xl sm:text-2xl lg:text-[30px] text-[#111827] font-normal tracking-tight leading-tight"
         >
           {item.title}
-        </h2>
+        </h3>
 
         <div className="flex items-center gap-1.5 font-regular text-[#0066F9] text-base sm:text-base lg:text-xl">
           <span ref={subtitleRef}>{item.subtitle}</span>
-          {/* <span ref={chevronRef} className="inline-flex items-center">
-            <ChevronRight className="w-5 h-5 stroke-[2.5]" />
-          </span> */}
         </div>
       </div>
 
@@ -208,7 +194,7 @@ function LookingForCard({ item }: { item: LookingFirItem }) {
           height={150}
         />
       </div>
-    </div>
+    </Link>
   );
 }
 

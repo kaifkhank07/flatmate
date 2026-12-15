@@ -252,7 +252,7 @@ export default function Navbar({ activeItem }: NavbarProps) {
         <Link href="/" className="flex items-center shrink-0 py-1">
           <Image
             src={assets.logo}
-            alt="Flatmate Logo"
+            alt="Flat and Flatmate Logo"
             width={140}
             height={44}
             className="h-12 sm:h-14 md:h-20 lg:h-22 w-auto object-contain"

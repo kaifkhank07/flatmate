@@ -1,11 +1,13 @@
 import React from "react";
 import { Metadata } from "next";
 import SectionHeading from "@/components/utils/SectionHeading";
+import { buildPublicPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | Flat & Flatmate",
-  description: "Read the Privacy Policy for the Flat & Flatmate platform.",
-};
+export const metadata: Metadata = buildPublicPageMetadata({
+  title: "Privacy Policy",
+  description: "Read the Privacy Policy for the Flat and Flatmate platform.",
+  path: "/privacy-policy",
+});
 
 interface PrivacySectionItem {
   label?: string;
@@ -138,6 +140,7 @@ export default function PrivacyPolicyPage() {
           {/* Header */}
           <div className="border-b border-gray-200 pb-8 sm:pb-12">
             <SectionHeading
+              as="h1"
               title="Privacy Policy"
               description="At Flat & Flatmate, we take your privacy seriously. This policy describes how we collect, use, and protect your personal information when you use our services."
               className="text-black max-w-2xl"

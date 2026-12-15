@@ -1,11 +1,13 @@
 import React from "react";
 import { Metadata } from "next";
 import SectionHeading from "@/components/utils/SectionHeading";
+import { buildPublicPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Terms & Conditions | Flat & Flatmate",
-  description: "Read the terms and conditions for using the Flat & Flatmate platform.",
-};
+export const metadata: Metadata = buildPublicPageMetadata({
+  title: "Terms & Conditions",
+  description: "Read the terms and conditions for using the Flat and Flatmate platform.",
+  path: "/terms-conditions",
+});
 
 interface TermsSection {
   title: string;
@@ -87,6 +89,7 @@ export default function TermsConditionsPage() {
           {/* Header */}
           <div className="border-b border-gray-200 pb-8 sm:pb-12">
             <SectionHeading
+              as="h1"
               title="Terms & Conditions"
               description="Welcome to Flat & Flatmate. Please read these terms and conditions carefully before using our platform, website, and services."
               className="text-black max-w-2xl"
